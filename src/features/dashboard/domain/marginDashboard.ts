@@ -50,6 +50,13 @@ export function getMarginStatus(marginPct: Decimal, targetMarginPct: Decimal): M
   return 'low';
 }
 
+export function formatMargin(value: number, locale: string) {
+  return new Intl.NumberFormat(locale, {
+    style: 'percent',
+    maximumFractionDigits: 0,
+  }).format(value / 100);
+}
+
 export function buildMarginDashboardRows(
   workspace: MarginDashboardWorkspace,
   channelId: string,

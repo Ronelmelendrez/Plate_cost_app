@@ -12,11 +12,13 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { calculateChannelPricing } from '@core/costing/channelPricing';
 import {
   currencyFractionDigits,
+  formatDecimalInput,
   formatCurrency,
 } from '@core/costing/money';
 import {
   calculateSuggestedPrice,
   getDefaultRoundingRule,
+  isSuggestedPriceTight,
 } from '@core/costing/suggestedPrice';
 import { createDrizzleClient } from '@core/db/client';
 import {
@@ -582,9 +584,24 @@ export default function PriceWhatIfScreen() {
             onPress={useSuggestedPrice}
           />
           {suggestedPrice?.kind === 'suggested' ? (
-            <Text className="text-center font-inter-semibold text-[15px] text-ink">
-              {t('pricing.suggestedPriceValue', { price: suggestedPriceLabel })}
-            </Text>
+            <>
+              <Text className="text-center font-inter-semibold text-[15px] text-ink">
+                {t('pricing.suggestedPriceValue', { price: suggestedPriceLabel })}
+              </Text>
+              {channel &&
+              getChannelCost(data, channel.id).gt(0) &&
+              isSuggestedPriceTight(suggestedPrice) ? (
+                <View className="rounded-2xl border border-line bg-warnSoft p-3.5">
+                  <Text accessibilityRole="alert" className="font-inter text-[14px] leading-[20px] text-warn">
+                    {t('pricing.tightTarget', {
+                      channel: channel.name,
+                      target: data.settings.targetMarginPct,
+                      share: formatDecimalInput(suggestedPrice.costSharePct.toString(), locale),
+                    })}
+                  </Text>
+                </View>
+              ) : null}
+            </>
           ) : suggestedPrice?.kind === 'impossible' ? (
             <Text accessibilityRole="alert" className="font-inter text-[14px] leading-[20px] text-bad">
               {t('pricing.impossibleTarget', {

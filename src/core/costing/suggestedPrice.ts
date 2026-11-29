@@ -32,9 +32,18 @@ export interface SuggestedPriceInput {
 }
 
 export type SuggestedPriceResult =
-  | { kind: 'suggested'; price: Decimal; priceMinor: number }
+  | { kind: 'suggested'; price: Decimal; priceMinor: number; costSharePct: Decimal }
   | { kind: 'impossible' }
   | { kind: 'unrepresentable' };
+
+export const SUGGESTED_PRICE_WARNING_COST_SHARE_PCT = new Decimal(5);
+
+export function isSuggestedPriceTight(result: SuggestedPriceResult) {
+  return (
+    result.kind === 'suggested' &&
+    result.costSharePct.lte(SUGGESTED_PRICE_WARNING_COST_SHARE_PCT)
+  );
+}
 
 export function getAvailableRoundingRules(fractionDigits: number): SuggestedPriceRoundingRule[] {
   return fractionDigits === 0
@@ -140,5 +149,10 @@ export function calculateSuggestedPrice(input: SuggestedPriceInput): SuggestedPr
   if (priceMinor === null || priceMinor <= 0) {
     return { kind: 'unrepresentable' };
   }
-  return { kind: 'suggested', price, priceMinor };
+  return {
+    kind: 'suggested',
+    price,
+    priceMinor,
+    costSharePct: denominator.div(taxFactor).mul(100),
+  };
 }

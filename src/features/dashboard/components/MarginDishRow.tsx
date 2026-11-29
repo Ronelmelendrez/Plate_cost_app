@@ -4,7 +4,11 @@ import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { formatCurrency } from '@core/costing/money';
-import type { MarginDashboardRow, MarginStatus } from '@features/dashboard/domain/marginDashboard';
+import {
+  formatMargin,
+  type MarginDashboardRow,
+  type MarginStatus,
+} from '@features/dashboard/domain/marginDashboard';
 import { Colors } from '@shared/theme';
 
 const statusStyles = {
@@ -35,13 +39,6 @@ const statusStyles = {
     label: string;
   }
 >;
-
-function formatMargin(value: number, locale: string) {
-  return new Intl.NumberFormat(locale, {
-    style: 'percent',
-    maximumFractionDigits: 0,
-  }).format(value / 100);
-}
 
 export function MarginDishRow({
   row,

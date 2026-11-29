@@ -1,7 +1,8 @@
+import { Decimal } from 'decimal.js';
 import { describe, expect, it } from 'vitest';
 
 import type { RecipeCostInput } from '@core/costing/costEngine';
-import { buildMarginDashboardRows } from './marginDashboard';
+import { buildMarginDashboardRows, formatMargin, getMarginStatus } from './marginDashboard';
 
 function makeDish(id: string, name: string, items: RecipeCostInput['items']): RecipeCostInput {
   return {
@@ -90,5 +91,14 @@ describe('buildMarginDashboardRows', () => {
     expect(result.invalidRecipes).toEqual([
       { recipeId: 'invalid-dish', name: 'Invalid dish' },
     ]);
+  });
+});
+
+describe('margin display status', () => {
+  it('displays 64.6% as 65% while keeping it below the 65% target', () => {
+    const margin = new Decimal('64.6');
+
+    expect(formatMargin(margin.toNumber(), 'en-US')).toBe('65%');
+    expect(getMarginStatus(margin, new Decimal('65'))).toBe('close');
   });
 });
