@@ -1,0 +1,114 @@
+diff --git a/node_modules/@expo/metro-file-map/build/crawlers/node/fallback.js b/node_modules/@expo/metro-file-map/build/crawlers/node/fallback.js
+index 3877bde..39a9099 100644
+--- a/node_modules/@expo/metro-file-map/build/crawlers/node/fallback.js
++++ b/node_modules/@expo/metro-file-map/build/crawlers/node/fallback.js
+@@ -99,6 +99,28 @@ function createFallbackFilesystem(opts) {
+                     result.set(name, childDir);
+                 }
+             } else if (entry.isSymbolicLink()) {
++                let stat;
++                try {
++                    stat = _fs().default.lstatSync(childAbsolutePath);
++                } catch  {
++                    continue;
++                }
++                if (!stat.isSymbolicLink()) {
++                    if (stat.isFile()) {
++                        const ext = _path().default.extname(name).slice(1);
++                        if (exts[ext] && !result.has(name)) {
++                            result.set(name, [
++                                null,
++                                null,
++                                0,
++                                null,
++                                0,
++                                null
++                            ]);
++                        }
++                    }
++                    continue;
++                }
+                 if (includeSymlinks && !result.has(name)) {
+                     // A link that can't be read is omitted, as in `lookup`
+                     try {
+diff --git a/node_modules/@expo/metro-file-map/build/crawlers/node/index.js b/node_modules/@expo/metro-file-map/build/crawlers/node/index.js
+index 843d345..65f784d 100644
+--- a/node_modules/@expo/metro-file-map/build/crawlers/node/index.js
++++ b/node_modules/@expo/metro-file-map/build/crawlers/node/index.js
+@@ -116,8 +116,8 @@ function find(options) {
+                             continue;
+                         }
+                         const file = directory + _path().sep + name;
+-                        const isSymbolicLink = entry.isSymbolicLink();
+-                        if (ignore(file) || !includeSymlinks && isSymbolicLink) {
++                        const mightBeSymbolicLink = entry.isSymbolicLink();
++                        if (ignore(file)) {
+                             continue;
+                         }
+                         // Deriving a normal path above the root dir requires slicing off an up-fragment
+@@ -133,10 +133,10 @@ function find(options) {
+                             continue;
+                         }
+                         const ext = _path().extname(file).substr(1);
+-                        if (!isSymbolicLink && !exts.has(ext)) {
++                        if (!mightBeSymbolicLink && !exts.has(ext)) {
+                             continue;
+                         }
+-                        if (!isSymbolicLink && !statRegularFiles) {
++                        if (!mightBeSymbolicLink && !statRegularFiles) {
+                             // Not stat'd (see `FileMetadata`). Those that were stat'd before
+                             // are stat'd once the difference is known, by
+                             // `dropUnmodifiedFiles`.
+@@ -154,14 +154,17 @@ function find(options) {
+                         _fs().lstat(file, (err, stat)=>{
+                             activeCalls--;
+                             if (!err && stat) {
+-                                result.set(childNormal, [
+-                                    stat.mtime.getTime(),
+-                                    stat.size,
+-                                    0,
+-                                    null,
+-                                    isSymbolicLink ? 1 : 0,
+-                                    null
+-                                ]);
++                                const isSymbolicLink = stat.isSymbolicLink();
++                                if (isSymbolicLink ? includeSymlinks : exts.has(ext)) {
++                                    result.set(childNormal, [
++                                        stat.mtime.getTime(),
++                                        stat.size,
++                                        0,
++                                        null,
++                                        isSymbolicLink ? 1 : 0,
++                                        null
++                                    ]);
++                                }
+                             }
+                             resolveIfDone();
+                         });
+diff --git a/node_modules/@expo/metro-file-map/build/watchers/FallbackWatcher.js b/node_modules/@expo/metro-file-map/build/watchers/FallbackWatcher.js
+index 9eaa3ce..0a8e716 100644
+--- a/node_modules/@expo/metro-file-map/build/watchers/FallbackWatcher.js
++++ b/node_modules/@expo/metro-file-map/build/watchers/FallbackWatcher.js
+@@ -455,7 +455,21 @@ class FallbackWatcher extends _AbstractWatcher.AbstractWatcher {
+                     pending.push(entryPath);
+                 }
+             } else if (entry.isSymbolicLink()) {
+-                reported.push(symlinkCallback(entryPath));
++                let stat;
++                try {
++                    stat = await fsPromises.lstat(entryPath);
++                } catch  {
++                    continue;
++                }
++                if (stat.isSymbolicLink()) {
++                    reported.push(symlinkCallback(entryPath));
++                } else if (stat.isDirectory()) {
++                    if (!isIgnored(entryPath)) {
++                        pending.push(entryPath);
++                    }
++                } else if (stat.isFile()) {
++                    reported.push(fileCallback(entryPath));
++                }
+             } else if (entry.isFile()) {
+                 reported.push(fileCallback(entryPath));
+             }

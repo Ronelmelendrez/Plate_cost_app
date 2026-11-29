@@ -1,0 +1,7 @@
+diff --git a/node_modules/expo-router/build/testing-library/require-context-ponyfill.js b/node_modules/expo-router/build/testing-library/require-context-ponyfill.js
+--- a/node_modules/expo-router/build/testing-library/require-context-ponyfill.js
++++ b/node_modules/expo-router/build/testing-library/require-context-ponyfill.js
+@@ -47,2 +47,2 @@
+-            } else if (entry.isFile()) {
++            } else if (entry.isFile() || entry.isSymbolicLink() && _nodefs().default.lstatSync(_nodepath().default.resolve(target, entry.name)).isFile()) {
+                 const posixPath = `./${relativePath.split(_nodepath().default.sep).join('/')}`;
