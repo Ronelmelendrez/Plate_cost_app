@@ -1,8 +1,8 @@
 diff --git a/node_modules/@expo/metro-file-map/build/crawlers/node/fallback.js b/node_modules/@expo/metro-file-map/build/crawlers/node/fallback.js
-index 3877bde..39a9099 100644
+index 3877bde..b936aa8 100644
 --- a/node_modules/@expo/metro-file-map/build/crawlers/node/fallback.js
 +++ b/node_modules/@expo/metro-file-map/build/crawlers/node/fallback.js
-@@ -99,6 +99,28 @@ function createFallbackFilesystem(opts) {
+@@ -99,6 +99,34 @@ function createFallbackFilesystem(opts) {
                      result.set(name, childDir);
                  }
              } else if (entry.isSymbolicLink()) {
@@ -13,7 +13,13 @@ index 3877bde..39a9099 100644
 +                    continue;
 +                }
 +                if (!stat.isSymbolicLink()) {
-+                    if (stat.isFile()) {
++                    if (stat.isDirectory()) {
++                        if (!result.has(name) && name !== '.git' && name !== '.hg' && name !== '.cxx') {
++                            const childDir = new Map();
++                            markDir(childDir, 0);
++                            result.set(name, childDir);
++                        }
++                    } else if (stat.isFile()) {
 +                        const ext = _path().default.extname(name).slice(1);
 +                        if (exts[ext] && !result.has(name)) {
 +                            result.set(name, [
@@ -32,7 +38,7 @@ index 3877bde..39a9099 100644
                      // A link that can't be read is omitted, as in `lookup`
                      try {
 diff --git a/node_modules/@expo/metro-file-map/build/crawlers/node/index.js b/node_modules/@expo/metro-file-map/build/crawlers/node/index.js
-index 843d345..65f784d 100644
+index 843d345..9e21ea3 100644
 --- a/node_modules/@expo/metro-file-map/build/crawlers/node/index.js
 +++ b/node_modules/@expo/metro-file-map/build/crawlers/node/index.js
 @@ -116,8 +116,8 @@ function find(options) {
@@ -59,7 +65,7 @@ index 843d345..65f784d 100644
                              // Not stat'd (see `FileMetadata`). Those that were stat'd before
                              // are stat'd once the difference is known, by
                              // `dropUnmodifiedFiles`.
-@@ -154,14 +154,17 @@ function find(options) {
+@@ -154,14 +154,30 @@ function find(options) {
                          _fs().lstat(file, (err, stat)=>{
                              activeCalls--;
                              if (!err && stat) {
@@ -72,13 +78,26 @@ index 843d345..65f784d 100644
 -                                    null
 -                                ]);
 +                                const isSymbolicLink = stat.isSymbolicLink();
-+                                if (isSymbolicLink ? includeSymlinks : exts.has(ext)) {
++                                if (isSymbolicLink && includeSymlinks) {
 +                                    result.set(childNormal, [
 +                                        stat.mtime.getTime(),
 +                                        stat.size,
 +                                        0,
 +                                        null,
-+                                        isSymbolicLink ? 1 : 0,
++                                        1,
++                                        null
++                                    ]);
++                                } else if (!isSymbolicLink && stat.isDirectory()) {
++                                    if (!ignore(childNormal)) {
++                                        search(file, childNormal, isWithinRoot || childNormal === '');
++                                    }
++                                } else if (!isSymbolicLink && stat.isFile() && exts.has(ext)) {
++                                    result.set(childNormal, [
++                                        stat.mtime.getTime(),
++                                        stat.size,
++                                        0,
++                                        null,
++                                        0,
 +                                        null
 +                                    ]);
 +                                }
