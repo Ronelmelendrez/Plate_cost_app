@@ -264,23 +264,25 @@ export default function DashboardScreen() {
                   count: tile.count,
                 })}
                 onPress={() => setMarginFilter(tile.id)}
-                className={`flex-1 items-center gap-1 rounded-3xl border px-2 py-3 shadow-sm ${
-                  selected ? 'border-brand bg-brandSoft' : 'border-line bg-surface'
-                }`}>
+                className="flex-1 items-center gap-1 rounded-3xl border px-2 py-3 shadow-sm"
+                style={{
+                  borderColor: selected ? Colors.light.tint : Colors.light.line,
+                  backgroundColor: selected ? Colors.light.brandSoft : Colors.light.surface,
+                }}>
                 <Text
                   numberOfLines={1}
                   adjustsFontSizeToFit
                   minimumFontScale={0.5}
-                  className={`font-inter-extrabold text-[26px] leading-[30px] ${
-                    selected ? 'text-brand' : 'text-ink'
-                  }`}>
+                  className="font-inter-extrabold text-[26px] leading-[30px]"
+                  style={{ color: selected ? Colors.light.tint : Colors.light.text }}>
                   {tile.count}
                 </Text>
                 <Text
                   numberOfLines={2}
-                  className={`text-center font-inter-semibold text-[10px] uppercase tracking-[0.4px] ${
-                    selected ? 'text-brand' : 'text-muted'
-                  }`}>
+                  className="text-center font-inter-semibold text-[10px] uppercase tracking-[0.4px]"
+                  style={{
+                    color: selected ? Colors.light.tint : Colors.light.tabIconDefault,
+                  }}>
                   {tile.label}
                 </Text>
               </Pressable>
@@ -313,13 +315,17 @@ export default function DashboardScreen() {
                     accessibilityState={{ selected }}
                     accessibilityLabel={t('dashboard.selectChannel', { name: channel.name })}
                     onPress={() => setSelectedChannelId(channel.id)}
-                    className={`min-h-11 items-center justify-center rounded-full border px-4 ${
-                      selected ? 'border-brand bg-brand shadow-sm' : 'border-line bg-bg'
-                    }`}>
+                    className="min-h-11 items-center justify-center rounded-full border px-4 shadow-sm"
+                    style={{
+                      borderColor: selected ? Colors.light.tint : Colors.light.line,
+                      backgroundColor: selected ? Colors.light.tint : Colors.light.background,
+                    }}>
                     <Text
-                      className={`text-[14px] ${
-                        selected ? 'font-inter-semibold text-white' : 'font-inter-medium text-ink'
-                      }`}>
+                      className="text-[14px]"
+                      style={{
+                        color: selected ? Colors.light.surface : Colors.light.text,
+                        fontFamily: selected ? 'Inter_600SemiBold' : 'Inter_500Medium',
+                      }}>
                       {channel.name}
                     </Text>
                   </Pressable>
