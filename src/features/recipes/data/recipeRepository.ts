@@ -608,6 +608,31 @@ export async function saveRecipe(database: AppDatabase, input: RecipeInput) {
   });
 }
 
+export async function deleteRecipe(database: AppDatabase, recipeId: string) {
+  return database.transaction(async (transaction) => {
+    const [recipe] = await transaction
+      .select({ id: recipes.id, imageUri: recipes.imageUri })
+      .from(recipes)
+      .where(eq(recipes.id, recipeId))
+      .limit(1);
+    if (!recipe) {
+      throw new Error('This recipe no longer exists.');
+    }
+
+    await transaction
+      .delete(recipeItems)
+      .where(
+        and(
+          eq(recipeItems.kind, 'recipe'),
+          eq(recipeItems.referenceId, recipeId),
+        ),
+      );
+    await transaction.delete(recipes).where(eq(recipes.id, recipeId));
+
+    return recipe.imageUri;
+  });
+}
+
 export async function saveRecipeChannelPrice(
   database: AppDatabase,
   recipeId: string,

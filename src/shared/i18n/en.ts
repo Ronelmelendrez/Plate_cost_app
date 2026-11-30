@@ -528,6 +528,7 @@ export const en = {
   recipes: {
     title: 'Recipes',
     subtitle: 'Every dish and sub-recipe, with its cost per plate.',
+    swipeLeftDeleteHint: 'Swipe left on a recipe to reveal its delete action.',
     search: 'Search recipes',
     addRecipe: 'Add dish',
     addSubRecipe: 'Add sub-recipe',
@@ -611,6 +612,17 @@ export const en = {
     itemsCount_one: '{{count}} item',
     itemsCount_other: '{{count}} items',
     recipeSummary: '{{name}}, {{type}}, cost {{cost}}, {{count}} items.',
+    delete: 'Delete',
+    deleteRecipe: 'Delete {{name}}',
+    deleteConfirmTitle: 'Delete recipe?',
+    deleteDishConfirmMessage:
+      'Delete "{{name}}"? This cannot be undone.',
+    deleteSubRecipeConfirmMessage:
+      'Delete sub-recipe "{{name}}"? This cannot be undone and removes it from every recipe that uses it.',
+    cancelDelete: 'Cancel',
+    deleteError: 'The recipe could not be deleted. Please try again.',
+    photoDeleteError:
+      'The recipe was deleted, but its saved photo could not be removed.',
     noPriceYet: 'Add a selling price to see profit per plate.',
     addFirstDish: 'Add your first dish. It takes about 3 minutes.',
     notes: 'Notes',
