@@ -1,5 +1,6 @@
 import { Decimal } from 'decimal.js';
 import Slider from '@react-native-community/slider';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useMemo, useState } from 'react';
@@ -20,7 +21,7 @@ import { globalSettings, salesPlan as salesPlanTable } from '@core/db/schema';
 import { sharePdfFile, SharingUnavailableError } from '@features/backup';
 import { deleteExpense, listExpenses, saveExpense, type Expense, type ExpenseDraft } from '@features/expenses';
 import { getRecipeWorkspace } from '@features/recipes/data/recipeRepository';
-import { Colors } from '@shared/theme';
+import { Colors, HERO_BOTTOM } from '@shared/theme';
 import { BottomSheet, Button, TextField } from '@shared/ui';
 import { eq } from 'drizzle-orm';
 
@@ -439,24 +440,38 @@ export function MonthlyBreakEvenPanel({ workspace }: { workspace: RecipeWorkspac
       className="flex-1 bg-bg"
       contentContainerStyle={{ gap: 14, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 28 }}
       keyboardShouldPersistTaps="handled">
-      {error ? <Text accessibilityRole="alert" className="rounded-2xl bg-badSoft p-3 font-inter text-sm text-bad">{error}</Text> : null}
-      <View className="gap-3 rounded-3xl border border-line bg-surface p-4">
-        <Text className="font-inter-bold text-base text-ink">{t('breakeven.settingsTitle')}</Text>
-        <TextField
-          label={t('breakeven.daysOpen')}
-          value={daysOpen}
-          keyboardType="decimal-pad"
-          onChangeText={setDaysOpen}
-          onBlur={() => void saveSettings(daysOpen, targetProfit)}
+      <View style={{ position: 'relative', gap: 14 }}>
+        <LinearGradient
+          pointerEvents="none"
+          colors={[HERO_BOTTOM, Colors.light.background]}
+          locations={[0.25, 1]}
+          style={{
+            position: 'absolute',
+            top: -16,
+            left: -16,
+            right: -16,
+            height: 140,
+          }}
         />
-        <TextField
-          label={t('breakeven.targetProfit')}
-          value={targetProfit}
-          keyboardType="decimal-pad"
-          prefix={workspace.settings.currencyCode}
-          onChangeText={(value) => setTargetProfit(formatDecimalInput(value, locale))}
-          onBlur={() => void saveSettings(daysOpen, targetProfit)}
-        />
+        {error ? <Text accessibilityRole="alert" className="rounded-2xl bg-badSoft p-3 font-inter text-sm text-bad">{error}</Text> : null}
+        <View className="gap-3 rounded-3xl border border-line bg-surface p-4">
+          <Text className="font-inter-bold text-base text-ink">{t('breakeven.settingsTitle')}</Text>
+          <TextField
+            label={t('breakeven.daysOpen')}
+            value={daysOpen}
+            keyboardType="decimal-pad"
+            onChangeText={setDaysOpen}
+            onBlur={() => void saveSettings(daysOpen, targetProfit)}
+          />
+          <TextField
+            label={t('breakeven.targetProfit')}
+            value={targetProfit}
+            keyboardType="decimal-pad"
+            prefix={workspace.settings.currencyCode}
+            onChangeText={(value) => setTargetProfit(formatDecimalInput(value, locale))}
+            onBlur={() => void saveSettings(daysOpen, targetProfit)}
+          />
+        </View>
       </View>
 
       <View className="gap-3 rounded-3xl border border-line bg-surface p-4">
