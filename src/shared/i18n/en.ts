@@ -528,7 +528,7 @@ export const en = {
   recipes: {
     title: 'Recipes',
     subtitle: 'Every dish and sub-recipe, with its cost per plate.',
-    swipeLeftDeleteHint: 'Swipe left on a recipe to reveal its delete action.',
+    swipeLeftDeleteHint: 'Swipe left on a recipe to open delete confirmation.',
     search: 'Search recipes',
     addRecipe: 'Add dish',
     addSubRecipe: 'Add sub-recipe',
@@ -607,8 +607,6 @@ export const en = {
     itemCostBasis: 'plate',
     batchItemCostBasis: 'batch',
     remove: 'Remove',
-    itemRemoved: '{{name}} removed from this recipe.',
-    undoRemove: 'Undo',
     itemsCount_one: '{{count}} item',
     itemsCount_other: '{{count}} items',
     recipeSummary: '{{name}}, {{type}}, cost {{cost}}, {{count}} items.',

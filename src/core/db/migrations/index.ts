@@ -12,9 +12,10 @@ import {
   type LegacyRecipeRow,
 } from './packagingMigration';
 
-const DATABASE_VERSION = 10;
+const DATABASE_VERSION = 11;
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase) {
+  await db.execAsync('PRAGMA foreign_keys = ON;');
   const versionRow = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
   let currentVersion = versionRow?.user_version ?? 0;
 
@@ -23,7 +24,7 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
   }
 
   if (currentVersion === 0) {
-    await db.execAsync("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
+    await db.execAsync('PRAGMA journal_mode = WAL;');
     await db.withTransactionAsync(async () => {
       await db.execAsync(`
       CREATE TABLE ingredients (
@@ -445,5 +446,57 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
       `);
     });
     currentVersion = 10;
+  }
+
+  if (currentVersion < 11) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        DELETE FROM recipe_packaging_channels
+        WHERE NOT EXISTS (
+          SELECT 1
+          FROM recipe_packaging rp
+          JOIN recipes r ON r.id = rp.recipe_id
+          JOIN packaging_items pi ON pi.id = rp.packaging_id
+          WHERE rp.id = recipe_packaging_channels.recipe_packaging_id
+        )
+        OR NOT EXISTS (
+          SELECT 1
+          FROM channels c
+          WHERE c.id = recipe_packaging_channels.channel_id
+        );
+
+        DELETE FROM recipe_packaging
+        WHERE NOT EXISTS (
+          SELECT 1 FROM recipes r WHERE r.id = recipe_packaging.recipe_id
+        )
+        OR NOT EXISTS (
+          SELECT 1 FROM packaging_items pi WHERE pi.id = recipe_packaging.packaging_id
+        );
+
+        DELETE FROM recipe_items
+        WHERE NOT EXISTS (
+          SELECT 1 FROM recipes r WHERE r.id = recipe_items.recipe_id
+        );
+
+        DELETE FROM recipe_channel_prices
+        WHERE NOT EXISTS (
+          SELECT 1 FROM recipes r WHERE r.id = recipe_channel_prices.recipe_id
+        )
+        OR NOT EXISTS (
+          SELECT 1 FROM channels c WHERE c.id = recipe_channel_prices.channel_id
+        );
+
+        DELETE FROM sales_plan
+        WHERE NOT EXISTS (
+          SELECT 1 FROM recipes r WHERE r.id = sales_plan.recipe_id
+        )
+        OR NOT EXISTS (
+          SELECT 1 FROM channels c WHERE c.id = sales_plan.channel_id
+        );
+
+        PRAGMA user_version = 11;
+      `);
+    });
+    currentVersion = 11;
   }
 }

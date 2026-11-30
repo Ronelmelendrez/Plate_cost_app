@@ -32,7 +32,7 @@ import { getAppSettings, type AppSettings } from "@features/settings";
 import { Colors, HERO_BOTTOM, HERO_GRADIENT, HERO_TOP } from "@shared/theme";
 
 type RecipeTypeFilter = "dish" | "sub-recipe";
-const DELETE_ACTION_WIDTH = 84;
+const DELETE_SWIPE_THRESHOLD = 72;
 
 const localeInfo = getLocales()[0];
 const deviceLocale = localeInfo?.languageTag ?? "en-US";
@@ -44,52 +44,43 @@ function RecipeCard({
   locale,
   unitSystem,
   onPress,
-  onDelete,
-  isDeleting,
+  onSwipeDelete,
 }: {
   summary: RecipeSummary;
   currency: string;
   locale: string;
   unitSystem: UnitSystem;
   onPress: () => void;
-  onDelete: () => void;
-  isDeleting: boolean;
+  onSwipeDelete: () => void;
 }) {
   const { t } = useTranslation();
-  const [isDeleteActionOpen, setIsDeleteActionOpen] = useState(false);
   const [translateX] = useState(() => new Animated.Value(0));
   const panResponder = useMemo(
     () =>
       PanResponder.create({
         onMoveShouldSetPanResponder: (_event, gesture) =>
-          Math.abs(gesture.dx) > 10 &&
+          gesture.dx < -10 &&
           Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.2,
         onPanResponderMove: (_event, gesture) => {
-          const startX = isDeleteActionOpen ? -DELETE_ACTION_WIDTH : 0;
-          translateX.setValue(
-            Math.max(
-              -DELETE_ACTION_WIDTH,
-              Math.min(0, startX + gesture.dx),
-            ),
-          );
+          translateX.setValue(Math.min(0, gesture.dx));
         },
         onPanResponderRelease: (_event, gesture) => {
-          const startX = isDeleteActionOpen ? -DELETE_ACTION_WIDTH : 0;
-          const shouldOpen = startX + gesture.dx < -DELETE_ACTION_WIDTH / 2;
-          setIsDeleteActionOpen(shouldOpen);
           Animated.spring(translateX, {
-            toValue: shouldOpen ? -DELETE_ACTION_WIDTH : 0,
+            toValue: 0,
             useNativeDriver: true,
           }).start();
+          if (gesture.dx <= -DELETE_SWIPE_THRESHOLD) {
+            onSwipeDelete();
+          }
         },
         onPanResponderTerminate: () => {
           Animated.spring(translateX, {
-            toValue: isDeleteActionOpen ? -DELETE_ACTION_WIDTH : 0,
+            toValue: 0,
             useNativeDriver: true,
           }).start();
         },
       }),
-    [isDeleteActionOpen, translateX],
+    [onSwipeDelete, translateX],
   );
   const isSubRecipe = summary.recipe.isSubRecipe;
   const rawCost = summary.costPerUnit
@@ -127,29 +118,6 @@ function RecipeCard({
         {...panResponder.panHandlers}
         className="overflow-hidden rounded-3xl"
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("recipes.deleteRecipe", {
-            name: summary.recipe.name,
-          })}
-          accessibilityElementsHidden={!isDeleteActionOpen}
-          importantForAccessibility={
-            isDeleteActionOpen ? "auto" : "no-hide-descendants"
-          }
-          pointerEvents={isDeleteActionOpen ? "auto" : "none"}
-          onPress={onDelete}
-          disabled={isDeleting}
-          className="absolute bottom-0 right-0 top-0 w-[84px] items-center justify-center gap-1 bg-bad"
-        >
-          <SymbolView
-            name={{ ios: "trash", android: "delete", web: "delete" }}
-            tintColor="#FFFFFF"
-            size={20}
-          />
-          <Text className="font-inter-semibold text-[11px] text-white">
-            {t("recipes.delete")}
-          </Text>
-        </Pressable>
         <Animated.View
           style={{ transform: [{ translateX }], width: "100%" }}
         >
@@ -158,7 +126,6 @@ function RecipeCard({
             accessibilityLabel={accessibilityLabel}
             accessibilityHint={t("recipes.swipeLeftDeleteHint")}
             onPress={onPress}
-            disabled={isDeleting}
             className="w-full rounded-3xl border border-line bg-surface"
           >
             <View
@@ -375,9 +342,11 @@ export default function RecipesScreen() {
 
   const confirmRecipeDeletion = useCallback(
     (summary: RecipeSummary) => {
-      setRecipeToDelete(summary);
+      if (deletingRecipeId === null) {
+        setRecipeToDelete(summary);
+      }
     },
-    [],
+    [deletingRecipeId],
   );
 
   const listHeader = (
@@ -585,8 +554,7 @@ export default function RecipesScreen() {
             locale={locale}
             unitSystem={appSettings?.unitSystem ?? "metric"}
             onPress={() => router.push(`/recipe/${item.recipe.id}`)}
-            onDelete={() => confirmRecipeDeletion(item)}
-            isDeleting={deletingRecipeId !== null}
+            onSwipeDelete={() => confirmRecipeDeletion(item)}
           />
         )}
         ListHeaderComponent={listHeader}
@@ -721,6 +689,7 @@ export default function RecipesScreen() {
                   }
                 }}
                 className="min-h-12 items-center justify-center rounded-xl bg-bad px-5"
+                disabled={deletingRecipeId !== null}
               >
                 <Text className="font-inter-semibold text-[14px] text-white">
                   {t("recipes.delete")}

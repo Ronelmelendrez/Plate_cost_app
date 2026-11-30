@@ -169,7 +169,6 @@ export default function RecipeDetailScreen() {
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [pdfError, setPdfError] = useState("");
   const [isReady, setIsReady] = useState(false);
-  const [removedItem, setRemovedItem] = useState<RecipeItemDraft>();
   const [impactReport, setImpactReport] =
     useState<PriceChangeImpactReport | null>(null);
   const locale = settings?.locale ?? deviceLocale;
@@ -794,7 +793,6 @@ export default function RecipeDetailScreen() {
 
   const removeDraftItem = (item: RecipeItemDraft) => {
     setItems((current) => current.filter((entry) => entry.id !== item.id));
-    setRemovedItem(item);
   };
 
   const exportCostSheet = async () => {
@@ -922,18 +920,6 @@ export default function RecipeDetailScreen() {
     } finally {
       setIsExportingPdf(false);
     }
-  };
-
-  const undoRemoveDraftItem = () => {
-    if (!removedItem) {
-      return;
-    }
-    setItems((current) =>
-      current.some((item) => item.id === removedItem.id)
-        ? current
-        : [...current, removedItem],
-    );
-    setRemovedItem(undefined);
   };
 
   const selectedRecipeEdges = useMemo<RecipeEdge[]>(
@@ -1465,24 +1451,6 @@ export default function RecipeDetailScreen() {
           currency={currency}
           locale={locale}
         />
-        {removedItem ? (
-          <View className="min-h-12 flex-row items-center justify-between rounded-xl border border-line bg-surface px-3">
-            <Text className="flex-1 font-inter text-sm text-ink">
-              {t("recipes.itemRemoved", { name: resolveItemName(removedItem) })}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("recipes.undoRemove")}
-              onPress={undoRemoveDraftItem}
-              className="ms-2 min-h-12 justify-center px-2"
-            >
-              <Text className="text-sm font-inter-semibold text-brand">
-                {t("recipes.undoRemove")}
-              </Text>
-            </Pressable>
-          </View>
-        ) : null}
-
         <View className="border-t border-line pt-2">
           <Pressable
             accessibilityRole="button"

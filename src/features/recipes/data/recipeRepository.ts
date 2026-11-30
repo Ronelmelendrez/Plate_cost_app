@@ -1,5 +1,5 @@
 import { Decimal } from 'decimal.js';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, ne } from 'drizzle-orm';
 
 import {
   calculateRecipeCost,
@@ -22,6 +22,7 @@ import {
   recipePackaging,
   recipePackagingChannels,
   recipes,
+  salesPlan,
   unitConversions,
 } from '@core/db/schema';
 import {
@@ -619,14 +620,42 @@ export async function deleteRecipe(database: AppDatabase, recipeId: string) {
       throw new Error('This recipe no longer exists.');
     }
 
+    const packagingLines = await transaction
+      .select({ id: recipePackaging.id })
+      .from(recipePackaging)
+      .where(eq(recipePackaging.recipeId, recipeId));
+    if (packagingLines.length > 0) {
+      await transaction
+        .delete(recipePackagingChannels)
+        .where(
+          inArray(
+            recipePackagingChannels.recipePackagingId,
+            packagingLines.map((line) => line.id),
+          ),
+        );
+    }
+
+    await transaction
+      .delete(recipeItems)
+      .where(eq(recipeItems.recipeId, recipeId));
     await transaction
       .delete(recipeItems)
       .where(
         and(
           eq(recipeItems.kind, 'recipe'),
           eq(recipeItems.referenceId, recipeId),
+          ne(recipeItems.recipeId, recipeId),
         ),
       );
+    await transaction
+      .delete(recipePackaging)
+      .where(eq(recipePackaging.recipeId, recipeId));
+    await transaction
+      .delete(recipeChannelPrices)
+      .where(eq(recipeChannelPrices.recipeId, recipeId));
+    await transaction
+      .delete(salesPlan)
+      .where(eq(salesPlan.recipeId, recipeId));
     await transaction.delete(recipes).where(eq(recipes.id, recipeId));
 
     return recipe.imageUri;
