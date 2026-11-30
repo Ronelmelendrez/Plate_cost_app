@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import type { AppDatabase } from '@core/db/client';
 import {
   channels,
+  expenses,
   globalSettings,
   ingredientPriceHistory,
   ingredients,
@@ -12,6 +13,7 @@ import {
   recipePackaging,
   recipePackagingChannels,
   recipes,
+  salesPlan,
   unitConversions,
 } from '@core/db/schema';
 
@@ -36,6 +38,8 @@ export async function createBackup(database: AppDatabase): Promise<BackupV2> {
     const settingsRows = await transaction.select().from(globalSettings);
     const channelRows = await transaction.select().from(channels);
     const priceRows = await transaction.select().from(recipeChannelPrices);
+    const expenseRows = await transaction.select().from(expenses);
+    const salesPlanRows = await transaction.select().from(salesPlan);
     const settings = settingsRows[0];
     if (!settings) {
       throw new Error('Global settings are missing; backup could not be created.');
@@ -43,7 +47,7 @@ export async function createBackup(database: AppDatabase): Promise<BackupV2> {
 
     return {
       format: 'platecost-backup',
-      schema_version: 2,
+      schema_version: 3,
       exported_at: new Date().toISOString(),
       tables: {
         ingredients: ingredientRows,
@@ -65,12 +69,16 @@ export async function createBackup(database: AppDatabase): Promise<BackupV2> {
           tax_pct: settings.taxPct,
           waste_pct: settings.wastePct,
           target_margin_pct: settings.targetMarginPct,
+          days_open_per_month: settings.daysOpenPerMonth,
+          target_monthly_profit_minor: settings.targetMonthlyProfitMinor,
           fees_on_tax_included_price: settings.feesOnTaxIncludedPrice,
           rounding_rule: settings.roundingRule,
           is_initialized: settings.isInitialized,
         },
         channels: channelRows,
         recipe_channel_prices: priceRows,
+        expenses: expenseRows,
+        sales_plan: salesPlanRows,
       },
     };
   });
@@ -122,6 +130,8 @@ export async function mergeBackup(
         taxPct: backup.tables.global_settings.tax_pct,
         wastePct: backup.tables.global_settings.waste_pct,
         targetMarginPct: backup.tables.global_settings.target_margin_pct,
+        daysOpenPerMonth: backup.tables.global_settings.days_open_per_month,
+        targetMonthlyProfitMinor: backup.tables.global_settings.target_monthly_profit_minor,
         feesOnTaxIncludedPrice: backup.tables.global_settings.fees_on_tax_included_price,
         roundingRule: backup.tables.global_settings.rounding_rule,
         isInitialized: backup.tables.global_settings.is_initialized,
@@ -150,6 +160,12 @@ export async function mergeBackup(
       newRecipeIds.has(row.recipeId),
     );
     const newRecipePackagingIds = new Set(insertedRecipePackaging.map((row) => row.id));
+    const expenseRowsToAdd = backup.tables.expenses;
+    const salesPlanRowsToAdd = backup.tables.sales_plan.filter(
+      (row) =>
+        newRecipeIds.has(row.recipeId) &&
+        backup.tables.channels.some((channel) => channel.id === row.channelId),
+    );
     const recipePackagingChannelsToAdd = backup.tables.recipe_packaging_channels.filter((row) =>
       newRecipePackagingIds.has(row.recipePackagingId),
     );
@@ -188,6 +204,20 @@ export async function mergeBackup(
           .onConflictDoNothing()
           .returning({ recipePackagingId: recipePackagingChannels.recipePackagingId })
       : [];
+    const insertedExpenses = expenseRowsToAdd.length
+      ? await transaction
+          .insert(expenses)
+          .values(expenseRowsToAdd)
+          .onConflictDoNothing()
+          .returning({ id: expenses.id })
+      : [];
+    const insertedSalesPlan = salesPlanRowsToAdd.length
+      ? await transaction
+          .insert(salesPlan)
+          .values(salesPlanRowsToAdd)
+          .onConflictDoNothing()
+          .returning({ id: salesPlan.id })
+      : [];
 
     if (insertedRecipes.length > 0) {
       const [updatedSettings] = await transaction
@@ -212,7 +242,9 @@ export async function mergeBackup(
         insertedRecipeItems.length +
         insertedPrices.length +
         insertedRecipePackaging.length +
-        insertedRecipePackagingChannels.length,
+        insertedRecipePackagingChannels.length +
+        insertedExpenses.length +
+        insertedSalesPlan.length,
     };
   });
 }

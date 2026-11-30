@@ -12,7 +12,7 @@ import {
   type LegacyRecipeRow,
 } from './packagingMigration';
 
-const DATABASE_VERSION = 9;
+const DATABASE_VERSION = 10;
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase) {
   const versionRow = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
@@ -406,5 +406,44 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
       }
     });
     currentVersion = 9;
+  }
+
+  if (currentVersion < 10) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        ALTER TABLE global_settings
+          ADD COLUMN days_open_per_month INTEGER NOT NULL DEFAULT 26;
+        ALTER TABLE global_settings
+          ADD COLUMN target_monthly_profit_minor INTEGER NOT NULL DEFAULT 0;
+        UPDATE recipes SET overhead_mode = 'none', overhead_value = '0';
+
+        CREATE TABLE expenses (
+          id TEXT PRIMARY KEY NOT NULL DEFAULT (lower(hex(randomblob(16)))),
+          name TEXT NOT NULL,
+          category TEXT NOT NULL,
+          amount_minor INTEGER NOT NULL CHECK (amount_minor >= 0),
+          frequency TEXT NOT NULL
+            CHECK (frequency IN ('daily', 'weekly', 'monthly', 'quarterly', 'yearly', 'equipment')),
+          life_months INTEGER CHECK (life_months IS NULL OR life_months >= 1),
+          is_active INTEGER NOT NULL DEFAULT 1
+        );
+        CREATE INDEX expenses_active_idx ON expenses(is_active);
+
+        CREATE TABLE sales_plan (
+          id TEXT PRIMARY KEY NOT NULL DEFAULT (lower(hex(randomblob(16)))),
+          recipe_id TEXT NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+          channel_id TEXT NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
+          expected_plates_per_month INTEGER CHECK (
+            expected_plates_per_month IS NULL OR expected_plates_per_month >= 0
+          ),
+          share_pct TEXT CHECK (share_pct IS NULL OR
+            (CAST(share_pct AS REAL) >= 0 AND CAST(share_pct AS REAL) <= 100)),
+          UNIQUE (recipe_id, channel_id)
+        );
+        CREATE INDEX sales_plan_channel_idx ON sales_plan(channel_id);
+        PRAGMA user_version = 10;
+      `);
+    });
+    currentVersion = 10;
   }
 }

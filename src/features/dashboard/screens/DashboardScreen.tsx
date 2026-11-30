@@ -21,6 +21,7 @@ import {
   snoozeBackupReminder,
 } from '@features/backup';
 import { getRecipeWorkspace } from '@features/recipes/data/recipeRepository';
+import { MonthlyBreakEvenPanel } from '@features/breakeven';
 import { DashboardHeader } from '@features/dashboard/components/DashboardHeader';
 import { MarginDishRow } from '@features/dashboard/components/MarginDishRow';
 import {
@@ -47,6 +48,7 @@ export default function DashboardScreen() {
   const [selectedChannelId, setSelectedChannelId] = useState('');
   const [marginFilter, setMarginFilter] = useState<MarginDashboardFilter>('all');
   const [query, setQuery] = useState('');
+  const [view, setView] = useState<'dishes' | 'monthly'>('monthly');
   const [targetMargin, setTargetMargin] = useState(65);
   const [savedTargetMargin, setSavedTargetMargin] = useState(65);
   const [isLoading, setIsLoading] = useState(true);
@@ -504,6 +506,8 @@ export default function DashboardScreen() {
       <DashboardHeader
         query={query}
         onChangeQuery={setQuery}
+        view={view}
+        onChangeView={setView}
         onOpenAnalytics={() =>
           router.push({
             pathname: '/analytics',
@@ -511,7 +515,22 @@ export default function DashboardScreen() {
           })
         }
       />
-      <FlashList
+      {view === 'monthly' && workspace ? (
+        <MonthlyBreakEvenPanel workspace={workspace} />
+      ) : view === 'monthly' && isLoading ? (
+        <View className="flex-1 items-center justify-center bg-bg">
+          <Text className="font-inter text-sm text-muted">{t('dashboard.loading')}</Text>
+        </View>
+      ) : view === 'monthly' ? (
+        <View className="flex-1 items-center justify-center bg-bg px-6">
+          <Text accessibilityRole="alert" className="text-center font-inter text-sm text-bad">
+            {error || t('dashboard.loadError')}
+          </Text>
+          <Pressable accessibilityRole="button" onPress={() => void loadDashboard()} className="min-h-11 justify-center">
+            <Text className="font-inter-semibold text-sm text-brand">{t('dashboard.retry')}</Text>
+          </Pressable>
+        </View>
+      ) : <FlashList
         data={visibleRows}
         keyExtractor={(item) => item.recipeId}
         keyboardShouldPersistTaps="handled"
@@ -590,7 +609,7 @@ export default function DashboardScreen() {
           paddingBottom: 24,
         }}
         style={{ flex: 1, backgroundColor: Colors.light.background }}
-      />
+      />}
     </SafeAreaView>
   );
 }

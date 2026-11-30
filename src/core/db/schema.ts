@@ -160,7 +160,25 @@ export const globalSettings = sqliteTable('global_settings', {
     .default(false),
   lastBackupAt: text('last_backup_at'),
   backupReminderSnoozedUntil: text('backup_reminder_snoozed_until'),
+  daysOpenPerMonth: integer('days_open_per_month').notNull().default(26),
+  targetMonthlyProfitMinor: integer('target_monthly_profit_minor').notNull().default(0),
 });
+
+export const expenses = sqliteTable(
+  'expenses',
+  {
+    id: text('id').primaryKey().notNull().default(uuidDefault),
+    name: text('name').notNull(),
+    category: text('category').notNull(),
+    amountMinor: integer('amount_minor').notNull(),
+    frequency: text('frequency', {
+      enum: ['daily', 'weekly', 'monthly', 'quarterly', 'yearly', 'equipment'],
+    }).notNull(),
+    lifeMonths: integer('life_months'),
+    isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+  },
+  (table) => [index('expenses_active_idx').on(table.isActive)],
+);
 
 export const channels = sqliteTable(
   'channels',
@@ -208,6 +226,25 @@ export const recipeChannelPrices = sqliteTable(
   (table) => [
     uniqueIndex('recipe_channel_price_unique_idx').on(table.recipeId, table.channelId),
     index('recipe_channel_price_channel_idx').on(table.channelId),
+  ],
+);
+
+export const salesPlan = sqliteTable(
+  'sales_plan',
+  {
+    id: text('id').primaryKey().notNull().default(uuidDefault),
+    recipeId: text('recipe_id')
+      .notNull()
+      .references(() => recipes.id, { onDelete: 'cascade' }),
+    channelId: text('channel_id')
+      .notNull()
+      .references(() => channels.id, { onDelete: 'cascade' }),
+    expectedPlatesPerMonth: integer('expected_plates_per_month'),
+    sharePct: text('share_pct'),
+  },
+  (table) => [
+    uniqueIndex('sales_plan_recipe_channel_idx').on(table.recipeId, table.channelId),
+    index('sales_plan_channel_idx').on(table.channelId),
   ],
 );
 
@@ -307,4 +344,6 @@ export const schema = {
   channelRelations,
   recipeChannelPrices,
   recipeChannelPriceRelations,
+  expenses,
+  salesPlan,
 };

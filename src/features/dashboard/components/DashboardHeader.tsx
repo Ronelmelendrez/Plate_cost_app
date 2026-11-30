@@ -9,10 +9,14 @@ export function DashboardHeader({
   query,
   onChangeQuery,
   onOpenAnalytics,
+  view,
+  onChangeView,
 }: {
   query: string;
   onChangeQuery: (query: string) => void;
   onOpenAnalytics: () => void;
+  view: 'dishes' | 'monthly';
+  onChangeView: (view: 'dishes' | 'monthly') => void;
 }) {
   const { t } = useTranslation();
 
@@ -24,9 +28,9 @@ export function DashboardHeader({
         <Text
           accessibilityRole="header"
           className="flex-1 text-[30px] font-inter-extrabold leading-[36px] text-white">
-          {t('dashboard.title')}
+          {view === 'monthly' ? t('breakeven.title') : t('dashboard.title')}
         </Text>
-        <Pressable
+        {view === 'dishes' ? <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('analytics.open')}
           onPress={onOpenAnalytics}
@@ -37,14 +41,31 @@ export function DashboardHeader({
             size={16}
           />
           <Text className="font-inter-semibold text-[13px] text-white">{t('analytics.title')}</Text>
-        </Pressable>
+        </Pressable> : null}
       </View>
 
       <Text className="mt-1 font-inter text-[13px] leading-[18px] text-white">
-        {t('dashboard.subtitle')}
+        {view === 'monthly' ? t('breakeven.subtitle') : t('dashboard.subtitle')}
       </Text>
 
-      <View className="mt-3.5 flex-row items-center rounded-2xl bg-surface px-3 shadow-md">
+      <View className="mt-3 flex-row rounded-2xl border border-white/30 bg-white/15 p-1">
+        {(['dishes', 'monthly'] as const).map((option) => (
+          <Pressable
+            key={option}
+            accessibilityRole="button"
+            accessibilityState={{ selected: view === option }}
+            onPress={() => onChangeView(option)}
+            className={`min-h-10 flex-1 items-center justify-center rounded-xl px-2 ${
+              view === option ? 'bg-surface' : ''
+            }`}>
+            <Text className={`font-inter-semibold text-sm ${view === option ? 'text-brand' : 'text-white'}`}>
+              {t(option === 'dishes' ? 'dashboard.viewDishes' : 'breakeven.title')}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
+      {view === 'dishes' ? <View className="mt-3.5 flex-row items-center rounded-2xl bg-surface px-3 shadow-md">
         <SymbolView
           name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
           tintColor={Colors.light.tabIconDefault}
@@ -72,7 +93,7 @@ export function DashboardHeader({
             />
           </Pressable>
         ) : null}
-      </View>
+      </View> : null}
     </LinearGradient>
   );
 }

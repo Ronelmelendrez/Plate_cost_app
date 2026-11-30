@@ -100,9 +100,12 @@ describe('parseBackup', () => {
     const backup = parseBackup(JSON.stringify(legacyBackup()));
     const restoredBackup = parseBackup(JSON.stringify(backup));
 
-    expect(backup.schema_version).toBe(2);
+    expect(backup.schema_version).toBe(3);
     expect(restoredBackup).toEqual(backup);
     expect(backup.tables.recipe_items.map(({ id }) => id)).toEqual(['dish-sauce']);
+    expect(backup.tables.expenses).toEqual([]);
+    expect(backup.tables.sales_plan).toEqual([]);
+    expect(backup.tables.global_settings.days_open_per_month).toBe(26);
     expect(backup.tables.packaging_items).toEqual([
       {
         id: 'tray',
@@ -148,5 +151,59 @@ describe('parseBackup', () => {
         appliesTo: 'all',
       },
     ]);
+  });
+
+  it('accepts a v2 backup and supplies default monthly data', () => {
+    const backup = parseBackup(JSON.stringify(legacyBackup()));
+    const { days_open_per_month: _daysOpen, target_monthly_profit_minor: _target, ...settings } =
+      backup.tables.global_settings;
+    const versionTwo = {
+      ...backup,
+      schema_version: 2,
+      tables: {
+        ...backup.tables,
+        global_settings: settings,
+      } as Record<string, unknown>,
+    };
+    delete versionTwo.tables.expenses;
+    delete versionTwo.tables.sales_plan;
+
+    const restored = parseBackup(JSON.stringify(versionTwo));
+    expect(restored.schema_version).toBe(3);
+    expect(restored.tables.expenses).toEqual([]);
+    expect(restored.tables.sales_plan).toEqual([]);
+    expect(restored.tables.global_settings.target_monthly_profit_minor).toBe(0);
+  });
+
+  it('round-trips saved expenses and per-channel sales plans', () => {
+    const backup = parseBackup(JSON.stringify(legacyBackup()));
+    const payload = JSON.parse(JSON.stringify(backup)) as typeof backup;
+    payload.tables.channels.push({
+      id: 'dine-in',
+      name: 'Dine-in',
+      commissionPct: '0',
+      paymentFeePct: '0',
+      isDefault: true,
+    });
+    payload.tables.expenses.push({
+      id: 'rent',
+      name: 'Rent',
+      category: 'rent',
+      amountMinor: 800000,
+      frequency: 'monthly',
+      lifeMonths: null,
+      isActive: true,
+    });
+    payload.tables.sales_plan.push({
+      id: 'mix',
+      recipeId: 'dish',
+      channelId: 'dine-in',
+      expectedPlatesPerMonth: 600,
+      sharePct: '100',
+    });
+
+    const restored = parseBackup(JSON.stringify(payload));
+    expect(restored.tables.expenses).toEqual(payload.tables.expenses);
+    expect(restored.tables.sales_plan).toEqual(payload.tables.sales_plan);
   });
 });

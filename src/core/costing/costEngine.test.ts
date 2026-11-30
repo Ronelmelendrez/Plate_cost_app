@@ -17,8 +17,8 @@ const recipe: RecipeCostInput = {
   batchYieldUnit: 'portion',
   laborMinutes: '30',
   laborRateMinor: 2000,
-  overheadMode: 'flat',
-  overheadValue: '0.25',
+  overheadMode: 'none',
+  overheadValue: '0',
   channelIds: ['dine-in', 'delivery'],
   items: [
     {
@@ -305,11 +305,20 @@ describe('recipe cost calculations', () => {
   it('keeps food cost separate and applies delivery-only packaging to delivery', () => {
     const result = calculateRecipeCost(recipe, '10', 2);
 
-    expect(result.batchFoodCost.eq(new Decimal('11.6'))).toBe(true);
-    expect(result.foodCostPerPortion.eq(new Decimal('5.8'))).toBe(true);
+    expect(result.batchFoodCost.eq(new Decimal('11.1'))).toBe(true);
+    expect(result.foodCostPerPortion.eq(new Decimal('5.55'))).toBe(true);
     expect(result.packagingCostByChannel['dine-in']?.eq(0)).toBe(true);
     expect(result.packagingCostByChannel.delivery?.eq(new Decimal('0.2'))).toBe(true);
     expect(result.breakdown).toHaveLength(1);
+  });
+
+  it('does not add legacy per-portion overhead to food cost', () => {
+    const result = calculateRecipeCost(
+      { ...recipe, overheadMode: 'flat', overheadValue: '100' },
+      '10',
+      2,
+    );
+    expect(result.foodCostPerPortion.eq(new Decimal('5.55'))).toBe(true);
   });
 
   it('derives 4.50 per piece from a 450.00 pack of 100', () => {

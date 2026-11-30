@@ -29,6 +29,8 @@ import type {
   recipePackaging,
   recipePackagingChannels,
   recipes,
+  expenses,
+  salesPlan,
   unitConversions,
 } from '@core/db/schema';
 
@@ -55,6 +57,8 @@ export interface BackupGlobalSettings {
   tax_pct: string;
   waste_pct: string;
   target_margin_pct: string;
+  days_open_per_month: number;
+  target_monthly_profit_minor: number;
   fees_on_tax_included_price: boolean;
   rounding_rule: (typeof globalSettings.$inferSelect)['roundingRule'];
   is_initialized: boolean;
@@ -62,7 +66,7 @@ export interface BackupGlobalSettings {
 
 export interface BackupV2 {
   format: 'platecost-backup';
-  schema_version: 2;
+  schema_version: 3;
   exported_at: string;
   tables: {
     ingredients: Ingredient[];
@@ -76,6 +80,8 @@ export interface BackupV2 {
     global_settings: BackupGlobalSettings;
     channels: Channel[];
     recipe_channel_prices: RecipeChannelPrice[];
+    expenses: typeof expenses.$inferSelect[];
+    sales_plan: typeof salesPlan.$inferSelect[];
   };
 }
 
@@ -438,6 +444,13 @@ function parseGlobalSettings(value: unknown): BackupGlobalSettings {
     currency: currencyCode,
   }).resolvedOptions().maximumFractionDigits ?? 2;
   const roundingRule = enumValue(row.rounding_rule, [...PRICE_ROUNDING_RULES, 'auto']);
+  const daysOpenPerMonth =
+    row.days_open_per_month === undefined
+      ? 26
+      : integerValue(row.days_open_per_month, 1);
+  if (daysOpenPerMonth > 31) {
+    fail();
+  }
   if (
     roundingRule !== 'auto' &&
     !getAvailableRoundingRules(fractionDigits).includes(roundingRule)
@@ -455,6 +468,11 @@ function parseGlobalSettings(value: unknown): BackupGlobalSettings {
     tax_pct: decimalStringValue(row.tax_pct, 0, 100),
     waste_pct: decimalStringValue(row.waste_pct, 0, 100),
     target_margin_pct: decimalStringValue(row.target_margin_pct, 0, 100),
+    days_open_per_month: daysOpenPerMonth,
+    target_monthly_profit_minor:
+      row.target_monthly_profit_minor === undefined
+        ? 0
+        : integerValue(row.target_monthly_profit_minor),
     fees_on_tax_included_price: booleanValue(row.fees_on_tax_included_price),
     rounding_rule: roundingRule,
     is_initialized: booleanValue(row.is_initialized),
@@ -485,6 +503,62 @@ function parseRecipeChannelPrices(value: unknown): RecipeChannelPrice[] {
         recipeId: stringValue(row.recipeId),
         channelId: stringValue(row.channelId),
         priceMinor: integerValue(row.priceMinor, 1),
+      };
+    }),
+  );
+  const uniquePairs = new Set(rows.map((row) => `${row.recipeId}\u0000${row.channelId}`));
+  if (uniquePairs.size !== rows.length) {
+    fail();
+  }
+  return rows;
+}
+
+function parseExpenses(value: unknown): typeof expenses.$inferSelect[] {
+  return assertUniqueIds(
+    arrayValue(value).map((entry): typeof expenses.$inferSelect => {
+      const row = recordValue(entry);
+      const frequency = enumValue(row.frequency, [
+        'daily',
+        'weekly',
+        'monthly',
+        'quarterly',
+        'yearly',
+        'equipment',
+      ]);
+      const lifeMonths =
+        row.lifeMonths === null ? null : integerValue(row.lifeMonths, 1);
+      if (frequency === 'equipment' && lifeMonths === null) {
+        fail();
+      }
+      return {
+        id: stringValue(row.id),
+        name: stringValue(row.name),
+        category: stringValue(row.category),
+        amountMinor: integerValue(row.amountMinor),
+        frequency,
+        lifeMonths,
+        isActive: booleanValue(row.isActive),
+      };
+    }),
+  );
+}
+
+function parseSalesPlan(value: unknown): typeof salesPlan.$inferSelect[] {
+  const rows = assertUniqueIds(
+    arrayValue(value).map((entry): typeof salesPlan.$inferSelect => {
+      const row = recordValue(entry);
+      return {
+        id: stringValue(row.id),
+        recipeId: stringValue(row.recipeId),
+        channelId: stringValue(row.channelId),
+        expectedPlatesPerMonth:
+          row.expectedPlatesPerMonth === null
+            ? null
+            : integerValue(row.expectedPlatesPerMonth),
+        sharePct:
+          row.sharePct === null
+            ? null
+            : decimalStringValue(row.sharePct, 0, 100),
       };
     }),
   );
@@ -542,6 +616,7 @@ function validateCurrentReferences(tables: BackupV2['tables']) {
   const packagingIds = new Set(tables.packaging_items.map((row) => row.id));
   const channelIds = new Set(tables.channels.map((row) => row.id));
   const recipePackagingIds = new Set(tables.recipe_packaging.map((row) => row.id));
+  const recipeIds = new Set(tables.recipes.filter((row) => !row.isSubRecipe).map((row) => row.id));
 
   if (
     tables.unit_conversions.some((row) => !ingredientIds.has(row.ingredientId)) ||
@@ -589,6 +664,24 @@ function validateCurrentReferences(tables: BackupV2['tables']) {
     if (!recipe || recipe.isSubRecipe || !channelIds.has(price.channelId)) {
       fail();
     }
+    for (const plan of tables.sales_plan) {
+      if (!recipeIds.has(plan.recipeId) || !channelIds.has(plan.channelId)) {
+        fail();
+      }
+      const sharesByChannel = new Map<string, Decimal>();
+      for (const plan of tables.sales_plan) {
+        if (plan.sharePct !== null) {
+          const key = plan.channelId;
+          sharesByChannel.set(
+            key,
+            (sharesByChannel.get(key) ?? new Decimal(0)).plus(plan.sharePct),
+          );
+        }
+      }
+      if ([...sharesByChannel.values()].some((share) => share.gt(100))) {
+        fail();
+      }
+    }
   }
 }
 
@@ -620,7 +713,7 @@ function validateLegacyReferences(tables: LegacyBackupV1['tables']) {
   }
 }
 
-function parseEnvelope(value: unknown, version: 1 | 2) {
+function parseEnvelope(value: unknown, version: 1 | 2 | 3) {
   const backup = recordValue(value);
   if (
     backup.format !== 'platecost-backup' ||
@@ -701,7 +794,7 @@ function validateLegacyBackup(value: unknown): BackupV2 {
 
   return {
     format: 'platecost-backup',
-    schema_version: 2,
+    schema_version: 3,
     exported_at: legacy.exported_at,
     tables: {
       ingredients: legacy.tables.ingredients,
@@ -725,6 +818,8 @@ function validateLegacyBackup(value: unknown): BackupV2 {
       global_settings: legacy.tables.global_settings,
       channels: legacy.tables.channels,
       recipe_channel_prices: legacy.tables.recipe_channel_prices,
+      expenses: [],
+      sales_plan: [],
     },
   };
 }
@@ -734,11 +829,15 @@ export function validateBackup(value: unknown): BackupV2 {
   if (envelope.schema_version === 1) {
     return validateLegacyBackup(value);
   }
-  const { backup, tables } = parseEnvelope(value, 2);
+  if (envelope.schema_version !== 2 && envelope.schema_version !== 3) {
+    fail();
+  }
+  const version = envelope.schema_version as 2 | 3;
+  const { backup, tables } = parseEnvelope(value, version);
   const ingredients = parseIngredients(tables.ingredients);
   const validated: BackupV2 = {
     format: 'platecost-backup',
-    schema_version: 2,
+    schema_version: 3,
     exported_at: stringValue(backup.exported_at),
     tables: {
       ingredients,
@@ -755,6 +854,8 @@ export function validateBackup(value: unknown): BackupV2 {
       global_settings: parseGlobalSettings(tables.global_settings),
       channels: parseChannels(tables.channels),
       recipe_channel_prices: parseRecipeChannelPrices(tables.recipe_channel_prices),
+      expenses: parseExpenses(tables.expenses ?? []),
+      sales_plan: parseSalesPlan(tables.sales_plan ?? []),
     },
   };
   validateCurrentReferences(validated.tables);

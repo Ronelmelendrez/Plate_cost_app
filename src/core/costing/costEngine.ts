@@ -261,9 +261,8 @@ function computeRecipeCost(
     throw new Error('Waste buffer cannot be negative.');
   }
   const laborMinutes = new Decimal(recipe.laborMinutes);
-  const overheadValue = new Decimal(recipe.overheadValue);
-  if (laborMinutes.lt(0) || recipe.laborRateMinor < 0 || overheadValue.lt(0)) {
-    throw new Error('Labor and overhead values cannot be negative.');
+  if (laborMinutes.lt(0) || recipe.laborRateMinor < 0) {
+    throw new Error('Labor values cannot be negative.');
   }
 
   const wasteFactor = new Decimal(1).plus(wastePercent.div(100));
@@ -277,15 +276,8 @@ function computeRecipeCost(
     .div(new Decimal(10).pow(fractionDigits));
   const portions = recipe.isSubRecipe ? 1 : recipe.portions;
   const materialPerPortion = materialSubtotal.div(portions);
-  let overheadPerPortion = new Decimal(0);
-  if (recipe.overheadMode === 'flat') {
-    overheadPerPortion = overheadValue;
-  } else if (recipe.overheadMode === 'percent') {
-    overheadPerPortion = materialPerPortion.mul(overheadValue).div(100);
-  }
   const foodCostPerPortion = materialPerPortion
-    .plus(laborCost.div(portions))
-    .plus(overheadPerPortion);
+    .plus(laborCost.div(portions));
   const batchFoodCost = foodCostPerPortion.mul(portions);
   const yieldAmount = recipe.isSubRecipe ? batchYieldQuantity : new Decimal(recipe.portions);
   const batchYieldInBaseUnits = recipe.isSubRecipe

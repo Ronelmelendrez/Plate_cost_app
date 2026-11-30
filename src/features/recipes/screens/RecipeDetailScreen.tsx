@@ -114,7 +114,6 @@ interface FormErrors {
   batchYield?: string;
   laborMinutes?: string;
   laborRate?: string;
-  overhead?: string;
   items?: string;
   channelPrices?: string;
 }
@@ -157,10 +156,6 @@ export default function RecipeDetailScreen() {
   const [notes, setNotes] = useState("");
   const [laborMinutes, setLaborMinutes] = useState("0");
   const [laborRate, setLaborRate] = useState("0");
-  const [overheadMode, setOverheadMode] = useState<"none" | "flat" | "percent">(
-    "none",
-  );
-  const [overheadValue, setOverheadValue] = useState("0");
   const [isMoreOptionsOpen, setIsMoreOptionsOpen] = useState(false);
   const [isItemPickerOpen, setIsItemPickerOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<RecipeItemDraft>();
@@ -257,8 +252,6 @@ export default function RecipeDetailScreen() {
             .div(new Decimal(10).pow(currentFractionDigits))
             .toFixed(currentFractionDigits),
         );
-        setOverheadMode(data.recipe.overheadMode);
-        setOverheadValue(data.recipe.overheadValue);
       }
       setIsReady(true);
     } catch (loadError) {
@@ -356,8 +349,8 @@ export default function RecipeDetailScreen() {
             parseDecimal(laborRate, locale) ?? new Decimal(0),
             fractionDigits,
           ) ?? 0,
-        overheadMode,
-        overheadValue,
+        overheadMode: "none",
+        overheadValue: "0",
         channelIds: workspace.channels.map((channel) => channel.id),
         items: costLines,
         packaging: packagingLines,
@@ -417,8 +410,6 @@ export default function RecipeDetailScreen() {
     locale,
     laborMinutes,
     laborRate,
-    overheadMode,
-    overheadValue,
     packaging,
     portions,
     t,
@@ -546,7 +537,6 @@ export default function RecipeDetailScreen() {
     const parsedYield = parseDecimal(batchYieldQuantity, locale);
     const parsedLaborMinutes = parseDecimal(laborMinutes, locale);
     const parsedLaborRate = parseDecimal(laborRate, locale);
-    const parsedOverhead = parseDecimal(overheadValue, locale);
     const channelPriceDrafts: { channelId: string; priceMinor: number }[] = [];
 
     if (!parsedName) {
@@ -591,13 +581,6 @@ export default function RecipeDetailScreen() {
       toMinorUnits(parsedLaborRate, fractionDigits) === null
     ) {
       errors.laborRate = t("recipes.advancedNumberError");
-    }
-    if (
-      !parsedOverhead ||
-      parsedOverhead.lt(0) ||
-      (overheadMode === "percent" && parsedOverhead.gt(100))
-    ) {
-      errors.overhead = t("recipes.advancedNumberError");
     }
     if (items.some((item) => !parseDecimal(item.quantity, locale)?.gt(0))) {
       errors.items = t("recipes.itemRequired");
@@ -694,8 +677,8 @@ export default function RecipeDetailScreen() {
         laborMinutes: parsedLaborMinutes?.toString() ?? "0",
         laborRateMinor:
           toMinorUnits(parsedLaborRate ?? new Decimal(0), fractionDigits) ?? 0,
-        overheadMode,
-        overheadValue: parsedOverhead?.toString() ?? "0",
+        overheadMode: "none",
+        overheadValue: "0",
         imageUri: imageUriToSave,
         channelPrices: channelPriceDrafts,
         items: items.map((item) => ({
@@ -1565,53 +1548,6 @@ export default function RecipeDetailScreen() {
                 suffix={priceAffixes.suffix}
                 error={formErrors.laborRate}
               />
-              <View className="gap-2">
-                <Text className="text-sm font-inter-semibold text-ink">
-                  {t("recipes.overhead")}
-                </Text>
-                <View className="flex-row flex-wrap gap-2">
-                  {(["none", "flat", "percent"] as const).map((mode) => (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: overheadMode === mode }}
-                      accessibilityLabel={t(`recipes.${mode}Overhead`)}
-                      onPress={() => setOverheadMode(mode)}
-                      key={mode}
-                      className={`min-h-12 items-center justify-center rounded-xl border px-3 ${
-                        overheadMode === mode
-                          ? "border-ink bg-surface"
-                          : "border-line bg-surface"
-                      }`}
-                    >
-                      <Text className="font-inter text-sm text-ink">
-                        {t(`recipes.${mode}Overhead`)}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
-              {overheadMode !== "none" ? (
-                <TextField
-                  label={t("recipes.overheadValue")}
-                  value={overheadValue}
-                  onChangeText={(value) => {
-                    setOverheadValue(value);
-                    setFormErrors((current) => ({
-                      ...current,
-                      overhead: undefined,
-                    }));
-                  }}
-                  onBlur={() =>
-                    setOverheadValue(formatDecimalInput(overheadValue, locale))
-                  }
-                  keyboardType="decimal-pad"
-                  prefix={
-                    overheadMode === "flat" ? priceAffixes.prefix : undefined
-                  }
-                  suffix={overheadMode === "flat" ? priceAffixes.suffix : "%"}
-                  error={formErrors.overhead}
-                />
-              ) : null}
               <View className="gap-2">
                 <Text className="text-sm font-inter-semibold text-ink">
                   {t("recipes.notes")}
