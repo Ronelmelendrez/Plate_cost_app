@@ -1,45 +1,45 @@
-import { FlashList } from '@shopify/flash-list';
-import { Decimal } from 'decimal.js';
-import { LinearGradient } from 'expo-linear-gradient';
-import { getLocales } from 'expo-localization';
-import { router, useFocusEffect } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
-import { useCallback, useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Pressable, Text, TextInput, View } from 'react-native';
-import { useSQLiteContext } from 'expo-sqlite';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { FlashList } from "@shopify/flash-list";
+import { Decimal } from "decimal.js";
+import { LinearGradient } from "expo-linear-gradient";
+import { getLocales } from "expo-localization";
+import { router, useFocusEffect } from "expo-router";
+import { useSQLiteContext } from "expo-sqlite";
+import { SymbolView } from "expo-symbols";
+import { useCallback, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Pressable, Text, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { createDrizzleClient } from '@core/db/client';
+import {
+  currencyFractionDigits,
+  formatCurrency,
+  formatUnitCost,
+} from "@core/costing/money";
 import {
   costPerUsableBaseUnit,
   getFriendlyUnitRate,
   purchaseBaseUnit,
   type UnitSystem,
-} from '@core/costing/units';
-import {
-  currencyFractionDigits,
-  formatCurrency,
-  formatUnitCost,
-} from '@core/costing/money';
+} from "@core/costing/units";
+import { createDrizzleClient } from "@core/db/client";
 import {
   listIngredients,
   markIngredientRecent,
   setIngredientFavourite,
   type IngredientListItem,
-} from '@features/ingredients/data/ingredientRepository';
+} from "@features/ingredients/data/ingredientRepository";
 import {
   listPackagingItems,
   markPackagingRecent,
   setPackagingFavourite,
   type PackagingItem,
-} from '@features/packaging';
-import { getAppSettings, type AppSettings } from '@features/settings';
-import { Colors, HERO_BOTTOM, HERO_GRADIENT, HERO_TOP } from '@shared/theme';
+} from "@features/packaging";
+import { getAppSettings, type AppSettings } from "@features/settings";
+import { Colors, HERO_BOTTOM, HERO_GRADIENT, HERO_TOP } from "@shared/theme";
 
 const localeInfo = getLocales()[0];
-const deviceLocale = localeInfo?.languageTag ?? 'en-US';
-const deviceCurrency = localeInfo?.currencyCode ?? 'USD';
+const deviceLocale = localeInfo?.languageTag ?? "en-US";
+const deviceCurrency = localeInfo?.currencyCode ?? "USD";
 
 function IngredientRow({
   ingredient,
@@ -72,12 +72,15 @@ function IngredientRow({
   const purchasePrice = new Decimal(ingredient.purchasePriceMinor).div(
     new Decimal(10).pow(fractionDigits),
   );
-  const baseUnit = purchaseBaseUnit(ingredient.purchaseUnit, purchaseConversion);
+  const baseUnit = purchaseBaseUnit(
+    ingredient.purchaseUnit,
+    purchaseConversion,
+  );
   const friendlyRate = getFriendlyUnitRate(costPerUnit, baseUnit, unitSystem);
   const price = formatCurrency(purchasePrice, currency, locale);
   const unitCost = formatUnitCost(friendlyRate.cost, currency, locale);
   const quantityAndUnit = `${ingredient.purchaseQuantity} ${t(`units.${ingredient.purchaseUnit}`)}`;
-  const accessibleName = t('ingredients.ingredientDetail', {
+  const accessibleName = t("ingredients.ingredientDetail", {
     name: ingredient.name,
     quantity: ingredient.purchaseQuantity,
     unit: t(`units.${ingredient.purchaseUnit}`),
@@ -93,13 +96,14 @@ function IngredientRow({
         accessibilityRole="button"
         accessibilityLabel={accessibleName}
         onPress={onPress}
-        className="min-h-14 flex-1 flex-row items-center gap-3">
+        className="min-h-14 flex-1 flex-row items-center gap-3"
+      >
         <View className="h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brandSoft">
           <SymbolView
             name={{
-              ios: 'basket.fill',
-              android: 'shopping_basket',
-              web: 'shopping_basket',
+              ios: "basket.fill",
+              android: "shopping_basket",
+              web: "shopping_basket",
             }}
             tintColor={Colors.light.tint}
             size={22}
@@ -109,14 +113,16 @@ function IngredientRow({
         <View className="min-w-0 flex-1 gap-1">
           <Text
             numberOfLines={1}
-            className="font-inter-bold text-[16px] leading-[20px] text-ink">
+            className="font-inter-bold text-[16px] leading-[20px] text-ink"
+          >
             {ingredient.name}
           </Text>
           <Text
             numberOfLines={1}
-            className="font-inter text-[13px] leading-[18px] text-muted">
+            className="font-inter text-[13px] leading-[18px] text-muted"
+          >
             {unitCost} / {t(`units.${friendlyRate.unit}`)}
-            {' · '}
+            {" · "}
             {quantityAndUnit}
           </Text>
         </View>
@@ -126,13 +132,15 @@ function IngredientRow({
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.6}
-            className="font-inter-extrabold text-[15px] leading-[20px] text-ink">
+            className="font-inter-extrabold text-[15px] leading-[20px] text-ink"
+          >
             {price}
           </Text>
           <View className="rounded-full bg-brandSoft px-2 py-0.5">
             <Text
               numberOfLines={1}
-              className="font-inter-semibold text-[10px] text-brand">
+              className="font-inter-semibold text-[10px] text-brand"
+            >
               {t(`units.${ingredient.purchaseUnit}`)}
             </Text>
           </View>
@@ -142,17 +150,28 @@ function IngredientRow({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={
-          ingredient.isFavourite ? t('ingredients.removeFavourite') : t('ingredients.addFavourite')
+          ingredient.isFavourite
+            ? t("ingredients.removeFavourite")
+            : t("ingredients.addFavourite")
         }
         onPress={onToggleFavourite}
-        className="h-11 w-11 shrink-0 items-center justify-center rounded-full bg-bg">
+        className="h-11 w-11 shrink-0 items-center justify-center rounded-full bg-bg"
+      >
         <SymbolView
           name={
             ingredient.isFavourite
-              ? { ios: 'heart.fill', android: 'favorite', web: 'favorite' }
-              : { ios: 'heart', android: 'favorite_border', web: 'favorite_border' }
+              ? { ios: "heart.fill", android: "favorite", web: "favorite" }
+              : {
+                  ios: "heart",
+                  android: "favorite_border",
+                  web: "favorite_border",
+                }
           }
-          tintColor={ingredient.isFavourite ? Colors.light.tint : Colors.light.tabIconDefault}
+          tintColor={
+            ingredient.isFavourite
+              ? Colors.light.tint
+              : Colors.light.tabIconDefault
+          }
           size={20}
         />
       </Pressable>
@@ -184,44 +203,59 @@ function PackagingLibraryRow({
     <View className="mb-3 flex-row items-center gap-3 rounded-3xl border border-line bg-surface p-3 shadow-sm">
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={t('packaging.itemSummary', {
+        accessibilityLabel={t("packaging.itemSummary", {
           name: item.name,
           cost: formatUnitCost(costPerPiece, currency, locale),
           count: item.piecesPerPack,
         })}
         onPress={onPress}
-        className="min-h-14 flex-1 justify-center gap-1">
-        <Text numberOfLines={1} className="font-inter-bold text-[16px] text-ink">
+        className="min-h-14 flex-1 justify-center gap-1"
+      >
+        <Text
+          numberOfLines={1}
+          className="font-inter-bold text-[16px] text-ink"
+        >
           {item.name}
         </Text>
         <Text numberOfLines={1} className="font-inter text-[13px] text-muted">
-          {t('packaging.costPerPiece', {
+          {t("packaging.costPerPiece", {
             cost: formatUnitCost(costPerPiece, currency, locale),
           })}
-          {' · '}
-          {t('packaging.packSize', { count: item.piecesPerPack })}
+          {" · "}
+          {t("packaging.packSize", { count: item.piecesPerPack })}
         </Text>
       </Pressable>
       <View className="shrink-0 items-end">
         <Text className="font-inter-extrabold text-[15px] text-ink">
           {formatCurrency(packPrice, currency, locale)}
         </Text>
-        <Text className="font-inter text-[11px] text-muted">{t('packaging.packPrice')}</Text>
+        <Text className="font-inter text-[11px] text-muted">
+          {t("packaging.packPrice")}
+        </Text>
       </View>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={
-          item.isFavourite ? t('ingredients.removeFavourite') : t('ingredients.addFavourite')
+          item.isFavourite
+            ? t("ingredients.removeFavourite")
+            : t("ingredients.addFavourite")
         }
         onPress={onToggleFavourite}
-        className="h-11 w-11 shrink-0 items-center justify-center rounded-full bg-bg">
+        className="h-11 w-11 shrink-0 items-center justify-center rounded-full bg-bg"
+      >
         <SymbolView
           name={
             item.isFavourite
-              ? { ios: 'heart.fill', android: 'favorite', web: 'favorite' }
-              : { ios: 'heart', android: 'favorite_border', web: 'favorite_border' }
+              ? { ios: "heart.fill", android: "favorite", web: "favorite" }
+              : {
+                  ios: "heart",
+                  android: "favorite_border",
+                  web: "favorite_border",
+                }
           }
-          tintColor={item.isFavourite ? Colors.light.tint : Colors.light.tabIconDefault}
+          tintColor={
+            item.isFavourite ? Colors.light.tint : Colors.light.tabIconDefault
+          }
           size={20}
         />
       </Pressable>
@@ -235,25 +269,28 @@ export default function IngredientsScreen() {
   const { t } = useTranslation();
   const [ingredients, setIngredients] = useState<IngredientListItem[]>([]);
   const [packagingItems, setPackagingItems] = useState<PackagingItem[]>([]);
-  const [libraryView, setLibraryView] = useState<'ingredients' | 'packaging'>('ingredients');
+  const [libraryView, setLibraryView] = useState<"ingredients" | "packaging">(
+    "ingredients",
+  );
   const [appSettings, setAppSettings] = useState<AppSettings | null>(null);
-  const [search, setSearch] = useState('');
-  const [error, setError] = useState('');
+  const [search, setSearch] = useState("");
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
 
   const loadLibrary = useCallback(async () => {
     setIsLoading(true);
-    setError('');
+    setError("");
     try {
       setAppSettings(await getAppSettings(database));
-      if (libraryView === 'ingredients') {
+      if (libraryView === "ingredients") {
         setIngredients(await listIngredients(database, search));
       } else {
         setPackagingItems(await listPackagingItems(database, search));
       }
     } catch (loadError) {
-      console.error('Unable to load ingredients.', loadError);
-      setError(t('ingredients.loadError'));
+      console.error("Unable to load ingredients.", loadError);
+      setError(t("ingredients.loadError"));
     } finally {
       setIsLoading(false);
     }
@@ -272,19 +309,23 @@ export default function IngredientsScreen() {
     try {
       await markIngredientRecent(database, ingredient.id);
     } catch (updateError) {
-      console.error('Unable to update recent ingredient.', updateError);
-      setError(t('ingredients.updateError'));
+      console.error("Unable to update recent ingredient.", updateError);
+      setError(t("ingredients.updateError"));
     }
     router.push(`/ingredient/${ingredient.id}`);
   };
 
   const toggleFavourite = async (ingredient: IngredientListItem) => {
     try {
-      await setIngredientFavourite(database, ingredient.id, !ingredient.isFavourite);
+      await setIngredientFavourite(
+        database,
+        ingredient.id,
+        !ingredient.isFavourite,
+      );
       await loadLibrary();
     } catch (updateError) {
-      console.error('Unable to update ingredient favourite.', updateError);
-      setError(t('ingredients.updateError'));
+      console.error("Unable to update ingredient favourite.", updateError);
+      setError(t("ingredients.updateError"));
     }
   };
 
@@ -292,10 +333,10 @@ export default function IngredientsScreen() {
     try {
       await markPackagingRecent(database, item.id);
     } catch (updateError) {
-      console.error('Unable to update recent packaging.', updateError);
-      setError(t('packaging.updateError'));
+      console.error("Unable to update recent packaging.", updateError);
+      setError(t("packaging.updateError"));
     }
-    router.push({ pathname: '/packaging/[id]', params: { id: item.id } });
+    router.push({ pathname: "/packaging/[id]", params: { id: item.id } });
   };
 
   const togglePackagingFavourite = async (item: PackagingItem) => {
@@ -303,15 +344,26 @@ export default function IngredientsScreen() {
       await setPackagingFavourite(database, item.id, !item.isFavourite);
       await loadLibrary();
     } catch (updateError) {
-      console.error('Unable to update packaging favourite.', updateError);
-      setError(t('packaging.updateError'));
+      console.error("Unable to update packaging favourite.", updateError);
+      setError(t("packaging.updateError"));
     }
   };
 
-  const isIngredientsView = libraryView === 'ingredients';
-  const visibleCount = isIngredientsView ? ingredients.length : packagingItems.length;
+  const isIngredientsView = libraryView === "ingredients";
+  const visibleCount = isIngredientsView
+    ? ingredients.length
+    : packagingItems.length;
   const hasItems = visibleCount > 0;
   const listData = isIngredientsView ? ingredients : packagingItems;
+  const searchLabel = t(
+    isIngredientsView ? "ingredients.search" : "packaging.search",
+  );
+  const toggleSearch = () => {
+    if (isSearchOpen) {
+      setSearch("");
+    }
+    setIsSearchOpen(!isSearchOpen);
+  };
 
   const listHeader = (
     <View>
@@ -319,39 +371,55 @@ export default function IngredientsScreen() {
       <LinearGradient
         colors={[HERO_BOTTOM, Colors.light.background] as const}
         locations={[0.25, 1]}
-        style={{ height: hasItems ? 96 : 72 }}
+        style={{ height: hasItems ? 140 : 72 }}
       />
 
-      <View className="mt-4 gap-3 px-4">
+      {hasItems ? (
+        <View
+          className="-mt-40 flex-row items-center justify-between px-4"
+          style={{ minHeight: 64 }}
+        >
+          <Text className="font-inter-extrabold text-[18px] text-white">
+            {t(
+              isIngredientsView
+                ? "ingredients.listHeading"
+                : "packaging.listHeading",
+            )}
+          </Text>
+          <View className="rounded-full border border-white/30 bg-white/15 px-2.5 py-1">
+            <Text className="font-inter-bold text-[11px] text-white">
+              {t(
+                isIngredientsView
+                  ? "ingredients.totalCount"
+                  : "packaging.totalCount",
+                {
+                  count: visibleCount,
+                },
+              )}
+            </Text>
+          </View>
+        </View>
+      ) : null}
+
+      <View className="mt-2 gap-3 px-4">
         {error ? (
           <View className="rounded-2xl border border-line bg-badSoft p-3.5">
-            <Text accessibilityRole="alert" className="font-inter text-[14px] leading-[20px] text-bad">
+            <Text
+              accessibilityRole="alert"
+              className="font-inter text-[14px] leading-[20px] text-bad"
+            >
               {error}
             </Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={t('ingredients.retry')}
+              accessibilityLabel={t("ingredients.retry")}
               onPress={() => void loadLibrary()}
-              className="min-h-11 justify-center">
+              className="min-h-11 justify-center"
+            >
               <Text className="font-inter-semibold text-[14px] text-brand">
-                {t('ingredients.retry')}
+                {t("ingredients.retry")}
               </Text>
             </Pressable>
-          </View>
-        ) : null}
-
-        {hasItems ? (
-          <View className="flex-row items-center justify-between pb-1">
-            <Text className="font-inter-extrabold text-[18px] text-ink">
-              {t(isIngredientsView ? 'ingredients.listHeading' : 'packaging.listHeading')}
-            </Text>
-            <View className="rounded-full bg-brandSoft px-2.5 py-1">
-              <Text className="font-inter-bold text-[11px] text-brand">
-                {t(isIngredientsView ? 'ingredients.totalCount' : 'packaging.totalCount', {
-                  count: visibleCount,
-                })}
-              </Text>
-            </View>
           </View>
         ) : null}
       </View>
@@ -359,87 +427,137 @@ export default function IngredientsScreen() {
   );
 
   return (
-    <SafeAreaView edges={['top']} className="flex-1" style={{ backgroundColor: HERO_TOP }}>
+    <SafeAreaView
+      edges={["top"]}
+      className="flex-1"
+      style={{ backgroundColor: HERO_TOP }}
+    >
       <LinearGradient
         colors={HERO_GRADIENT}
-        style={{ paddingHorizontal: 16, paddingBottom: 18, paddingTop: 8 }}>
+        style={{ paddingHorizontal: 16, paddingBottom: 16, paddingTop: 8 }}
+      >
         <View className="flex-row items-center justify-between gap-3">
           <Text
             accessibilityRole="header"
-            className="flex-1 font-inter-extrabold text-[30px] leading-[36px] text-white">
-            {t('ingredients.title')}
+            className="flex-1 font-inter-extrabold text-[30px] leading-[36px] text-white"
+          >
+            {t("ingredients.title")}
           </Text>
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel={
+              isSearchOpen ? t("ingredients.clearSearch") : searchLabel
+            }
+            onPress={toggleSearch}
+            className="h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/15"
+          >
+            <SymbolView
+              name={
+                isSearchOpen
+                  ? { ios: "xmark", android: "close", web: "close" }
+                  : {
+                      ios: "magnifyingglass",
+                      android: "search",
+                      web: "search",
+                    }
+              }
+              tintColor="#FFFFFF"
+              size={20}
+            />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
             accessibilityLabel={t(
-              isIngredientsView ? 'ingredients.addIngredient' : 'packaging.addItem',
+              isIngredientsView
+                ? "ingredients.addIngredient"
+                : "packaging.addItem",
             )}
             onPress={() =>
               isIngredientsView
-                ? router.push('/ingredient/new')
-                : router.push({ pathname: '/packaging/[id]', params: { id: 'new' } })
+                ? router.push("/ingredient/new")
+                : router.push({
+                    pathname: "/packaging/[id]",
+                    params: { id: "new" },
+                  })
             }
-            className="h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/15">
+            className="h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/15"
+          >
             <SymbolView
-              name={{ ios: 'plus', android: 'add', web: 'add' }}
+              name={{ ios: "plus", android: "add", web: "add" }}
               tintColor="#FFFFFF"
               size={24}
             />
           </Pressable>
         </View>
 
-        <View className="mt-4 flex-row rounded-2xl bg-white/15 p-1">
-          {(['ingredients', 'packaging'] as const).map((view) => (
+        {isSearchOpen ? (
+          <View className="mt-3 flex-row items-center rounded-2xl bg-surface px-2 shadow-md">
+            <SymbolView
+              name={{ ios: "magnifyingglass", android: "search", web: "search" }}
+              tintColor={Colors.light.tabIconDefault}
+              size={18}
+            />
+            <TextInput
+              accessibilityLabel={searchLabel}
+              value={search}
+              onChangeText={setSearch}
+              placeholder={searchLabel}
+              placeholderTextColor={Colors.light.tabIconDefault}
+              returnKeyType="search"
+              className="min-h-11 min-w-0 flex-1 px-1 py-0 font-inter text-[13px] text-ink"
+            />
+            {search ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("ingredients.clearSearch")}
+                onPress={() => setSearch("")}
+                className="h-11 w-10 items-center justify-center"
+              >
+                <SymbolView
+                  name={{
+                    ios: "xmark.circle.fill",
+                    android: "cancel",
+                    web: "cancel",
+                  }}
+                  tintColor={Colors.light.tabIconDefault}
+                  size={18}
+                />
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+
+        <Text className="mt-1 font-inter text-[13px] leading-[18px] text-white">
+          {t(isIngredientsView ? "ingredients.subtitle" : "packaging.subtitle")}
+        </Text>
+
+        <View className="mt-3 flex-row rounded-2xl border border-white/30 bg-white/15 p-1">
+          {(["ingredients", "packaging"] as const).map((view) => (
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ selected: libraryView === view }}
               key={view}
               onPress={() => setLibraryView(view)}
-              className={`min-h-11 flex-1 items-center justify-center rounded-xl px-3 ${
-                libraryView === view ? 'bg-surface' : ''
-              }`}>
+              className={`min-h-10 min-w-0 flex-1 items-center justify-center rounded-xl px-2 ${
+                libraryView === view ? "bg-surface" : ""
+              }`}
+            >
               <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
                 className={`font-inter-semibold text-sm ${
-                  libraryView === view ? 'text-brand' : 'text-white'
-                }`}>
-                {t(view === 'ingredients' ? 'ingredients.title' : 'packaging.title')}
+                  libraryView === view ? "text-brand" : "text-white"
+                }`}
+              >
+                {t(
+                  view === "ingredients"
+                    ? "ingredients.title"
+                    : "packaging.title",
+                )}
               </Text>
             </Pressable>
           ))}
-        </View>
-
-        <Text className="mt-1 font-inter text-[13px] leading-[18px] text-white">
-          {t(isIngredientsView ? 'ingredients.subtitle' : 'packaging.subtitle')}
-        </Text>
-
-        <View className="mt-3.5 flex-row items-center rounded-2xl bg-surface px-3 shadow-md">
-          <SymbolView
-            name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
-            tintColor={Colors.light.tabIconDefault}
-            size={20}
-          />
-          <TextInput
-            accessibilityLabel={t('ingredients.search')}
-            value={search}
-            onChangeText={setSearch}
-            placeholder={t('ingredients.search')}
-            placeholderTextColor={Colors.light.tabIconDefault}
-            returnKeyType="search"
-            className="min-h-12 flex-1 px-3 py-0 font-inter text-[15px] text-ink"
-          />
-          {search ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('ingredients.clearSearch')}
-              onPress={() => setSearch('')}
-              className="h-12 w-12 items-center justify-center">
-              <SymbolView
-                name={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }}
-                tintColor={Colors.light.tabIconDefault}
-                size={20}
-              />
-            </Pressable>
-          ) : null}
         </View>
       </LinearGradient>
 
@@ -448,12 +566,12 @@ export default function IngredientsScreen() {
         keyExtractor={(item) => item.id}
         keyboardShouldPersistTaps="handled"
         renderItem={({ item }) =>
-          'purchaseUnit' in item ? (
+          "purchaseUnit" in item ? (
             <IngredientRow
               ingredient={item}
               currency={currency}
               locale={locale}
-              unitSystem={appSettings?.unitSystem ?? 'metric'}
+              unitSystem={appSettings?.unitSystem ?? "metric"}
               onPress={() => void openIngredient(item)}
               onToggleFavourite={() => void toggleFavourite(item)}
             />
@@ -471,20 +589,21 @@ export default function IngredientsScreen() {
         ListEmptyComponent={
           isLoading ? (
             <Text className="py-8 text-center font-inter text-[15px] text-muted">
-              {t('ingredients.loading')}
+              {t("ingredients.loading")}
             </Text>
           ) : search.trim() ? (
             <View className="items-center gap-2 px-4 py-8">
               <Text className="text-center font-inter text-[14px] text-muted">
-                {t('ingredients.noResults')}
+                {t("ingredients.noResults")}
               </Text>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={t('ingredients.clearSearch')}
-                onPress={() => setSearch('')}
-                className="min-h-11 justify-center">
+                accessibilityLabel={t("ingredients.clearSearch")}
+                onPress={() => setSearch("")}
+                className="min-h-11 justify-center"
+              >
                 <Text className="font-inter-semibold text-[14px] text-brand">
-                  {t('ingredients.clearSearch')}
+                  {t("ingredients.clearSearch")}
                 </Text>
               </Pressable>
             </View>
@@ -493,47 +612,52 @@ export default function IngredientsScreen() {
               <View className="h-14 w-14 items-center justify-center rounded-full bg-brandSoft">
                 <SymbolView
                   name={{
-                    ios: 'basket.fill',
-                    android: 'shopping_basket',
-                    web: 'shopping_basket',
+                    ios: "basket.fill",
+                    android: "shopping_basket",
+                    web: "shopping_basket",
                   }}
                   tintColor={Colors.light.tint}
                   size={26}
                 />
               </View>
               <Text className="mt-1 font-inter-bold text-[17px] text-ink">
-                {t('ingredients.emptyTitle')}
+                {t("ingredients.emptyTitle")}
               </Text>
               <Text className="text-center font-inter text-[14px] leading-[20px] text-muted">
-                {t('ingredients.emptyBody')}
+                {t("ingredients.emptyBody")}
               </Text>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={t('ingredients.addIngredient')}
-                onPress={() => router.push('/ingredient/new')}
-                className="mt-2 min-h-12 items-center justify-center rounded-2xl bg-brand px-6 shadow-sm">
+                accessibilityLabel={t("ingredients.addIngredient")}
+                onPress={() => router.push("/ingredient/new")}
+                className="mt-2 min-h-12 items-center justify-center rounded-2xl bg-brand px-6 shadow-sm"
+              >
                 <Text className="font-inter-semibold text-[15px] text-white">
-                  {t('ingredients.addIngredient')}
+                  {t("ingredients.addIngredient")}
                 </Text>
               </Pressable>
             </View>
           ) : (
             <View className="items-center gap-2 px-6 py-10">
               <Text className="mt-1 font-inter-bold text-[17px] text-ink">
-                {t('packaging.emptyTitle')}
+                {t("packaging.emptyTitle")}
               </Text>
               <Text className="text-center font-inter text-[14px] leading-[20px] text-muted">
-                {t('packaging.emptyBody')}
+                {t("packaging.emptyBody")}
               </Text>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={t('packaging.addItem')}
+                accessibilityLabel={t("packaging.addItem")}
                 onPress={() =>
-                  router.push({ pathname: '/packaging/[id]', params: { id: 'new' } })
+                  router.push({
+                    pathname: "/packaging/[id]",
+                    params: { id: "new" },
+                  })
                 }
-                className="mt-2 min-h-12 items-center justify-center rounded-2xl bg-brand px-6 shadow-sm">
+                className="mt-2 min-h-12 items-center justify-center rounded-2xl bg-brand px-6 shadow-sm"
+              >
                 <Text className="font-inter-semibold text-[15px] text-white">
-                  {t('packaging.addItem')}
+                  {t("packaging.addItem")}
                 </Text>
               </Pressable>
             </View>
