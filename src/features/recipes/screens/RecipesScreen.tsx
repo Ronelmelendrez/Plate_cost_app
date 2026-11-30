@@ -26,7 +26,7 @@ const localeInfo = getLocales()[0];
 const deviceLocale = localeInfo?.languageTag ?? "en-US";
 const deviceCurrency = localeInfo?.currencyCode ?? "USD";
 
-function RecipeRow({
+function RecipeCard({
   summary,
   currency,
   locale,
@@ -70,102 +70,104 @@ function RecipeRow({
     cost,
     count: summary.itemCount,
   });
-
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      className="mb-3 flex-row items-center gap-3 rounded-3xl border border-line bg-surface p-3 shadow-sm"
+      className="mx-2 mb-4 flex-1 rounded-3xl border border-line bg-surface shadow-sm"
     >
-      {!isSubRecipe && summary.recipe.imageUri ? (
-        <Image
-          accessibilityLabel={summary.recipe.name}
-          source={{ uri: summary.recipe.imageUri }}
-          resizeMode="cover"
-          className="h-14 w-14 shrink-0 rounded-2xl"
-        />
-      ) : (
-        <View className="h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brandSoft">
-          <SymbolView
-            name={
-              isSubRecipe
-                ? {
-                    ios: "square.stack.3d.up",
-                    android: "layers",
-                    web: "layers",
-                  }
-                : {
-                    ios: "fork.knife",
-                    android: "restaurant_menu",
-                    web: "restaurant_menu",
-                  }
-            }
-            tintColor={Colors.light.tint}
-            size={22}
+      <View
+        className="relative w-full overflow-hidden rounded-t-3xl bg-brandSoft"
+        style={{ aspectRatio: 1 }}
+      >
+        {!isSubRecipe && summary.recipe.imageUri ? (
+          <Image
+            accessibilityLabel={summary.recipe.name}
+            source={{ uri: summary.recipe.imageUri }}
+            resizeMode="cover"
+            className="h-full w-full"
           />
-        </View>
-      )}
-
-      <View className="min-w-0 flex-1 gap-1.5">
-        <Text
-          numberOfLines={1}
-          className="font-inter-bold text-[16px] leading-[20px] text-ink"
-        >
-          {summary.recipe.name}
-        </Text>
-        <View className="flex-row items-center gap-1.5">
+        ) : (
           <View
-            className="h-1.5 w-1.5 shrink-0 rounded-full"
-            style={{
-              backgroundColor: isSubRecipe
-                ? Colors.light.tabIconDefault
-                : Colors.light.tint,
-            }}
-          />
-          <Text
-            numberOfLines={1}
-            className="shrink font-inter-semibold text-[11px] uppercase tracking-[0.6px] text-muted"
+            className={`h-full w-full items-center justify-center ${
+              isSubRecipe ? "bg-warnSoft" : "bg-brandSoft"
+            }`}
           >
+            <SymbolView
+              name={
+                isSubRecipe
+                  ? {
+                      ios: "square.stack.3d.up",
+                      android: "layers",
+                      web: "layers",
+                    }
+                  : {
+                      ios: "fork.knife",
+                      android: "restaurant_menu",
+                      web: "restaurant_menu",
+                    }
+              }
+              tintColor={isSubRecipe ? Colors.light.warn : Colors.light.tint}
+              size={36}
+            />
+          </View>
+        )}
+        <View className="absolute left-3 top-3 rounded-full border border-line bg-surface px-2.5 py-1">
+          <Text className="font-inter-semibold text-[10px] text-ink">
             {typeLabel}
           </Text>
-          <Text
-            numberOfLines={1}
-            className="shrink font-inter text-[11px] text-muted"
-          >
-            · {t("recipes.itemsCount", { count: summary.itemCount })}
-          </Text>
         </View>
       </View>
 
-      <View className="shrink-0 items-end">
-        <Text
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.6}
-          className="font-inter-extrabold text-[15px] leading-[20px] text-ink"
-        >
-          {cost}
-        </Text>
-        <Text
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.7}
-          className="font-inter-semibold text-[10px] text-muted"
-        >
-          {costLabel}
-        </Text>
-      </View>
+      <View className="h-36 justify-between p-3">
+        <View className="gap-1.5">
+          <Text
+            numberOfLines={2}
+            className="min-h-10 font-inter-bold text-[15px] leading-[20px] text-ink"
+          >
+            {summary.recipe.name}
+          </Text>
+          <Text
+            numberOfLines={1}
+            className="font-inter text-[11px] text-muted"
+          >
+            {t("recipes.itemsCount", { count: summary.itemCount })}
+          </Text>
+        </View>
 
-      <SymbolView
-        name={{
-          ios: "chevron.right",
-          android: "chevron_right",
-          web: "chevron_right",
-        }}
-        tintColor={Colors.light.tabIconDefault}
-        size={18}
-      />
+        <View className="flex-row items-end justify-between gap-2 border-t border-line pt-2">
+          <View className="min-w-0 flex-1">
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
+              className="font-inter-semibold text-[10px] text-muted"
+            >
+              {costLabel}
+            </Text>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.6}
+              className="font-inter-extrabold text-[17px] leading-[22px] text-ink"
+            >
+              {cost}
+            </Text>
+          </View>
+          <View className="h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brandSoft">
+            <SymbolView
+              name={{
+                ios: "chevron.right",
+                android: "chevron_right",
+                web: "chevron_right",
+              }}
+              tintColor={Colors.light.tabIconDefault}
+              size={16}
+            />
+          </View>
+        </View>
+      </View>
     </Pressable>
   );
 }
@@ -420,10 +422,11 @@ export default function RecipesScreen() {
 
       <FlashList
         data={visibleRecipes}
+        numColumns={2}
         keyExtractor={(item) => item.recipe.id}
         keyboardShouldPersistTaps="handled"
         renderItem={({ item }) => (
-          <RecipeRow
+          <RecipeCard
             summary={item}
             currency={currency}
             locale={locale}
