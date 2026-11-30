@@ -31,7 +31,6 @@ import {
 } from '@features/dashboard/domain/marginDashboard';
 import {
   filterMarginDashboardRows,
-  searchMarginDashboardRows,
   type MarginDashboardFilter,
 } from '@features/dashboard/domain/marginFilters';
 import { saveTargetMargin, type AppSettings } from '@features/settings';
@@ -47,7 +46,6 @@ export default function DashboardScreen() {
   const [settings, setSettings] = useState<AppSettings>();
   const [selectedChannelId, setSelectedChannelId] = useState('');
   const [marginFilter, setMarginFilter] = useState<MarginDashboardFilter>('all');
-  const [query, setQuery] = useState('');
   const [view, setView] = useState<'dishes' | 'monthly'>('monthly');
   const [targetMargin, setTargetMargin] = useState(65);
   const [savedTargetMargin, setSavedTargetMargin] = useState(65);
@@ -119,18 +117,12 @@ export default function DashboardScreen() {
     }
   }, [fractionDigits, selectedChannelId, t, workspace]);
   const rows = rowResult.rows;
-  const searchedRows = searchMarginDashboardRows(rows, query, locale);
-  const searchedPricedRows = searchedRows.filter((row) => row.marginPct !== undefined);
-  const searchBelowTargetCount = searchedPricedRows.filter((row) =>
-    row.marginPct?.lt(targetMargin),
-  ).length;
-  const searchTargetMetCount = searchedPricedRows.length - searchBelowTargetCount;
   const pricedRows = rows.filter((row) => row.marginPct !== undefined);
   const belowTargetCount = pricedRows.filter((row) =>
     row.marginPct?.lt(targetMargin),
   ).length;
   const visibleRows = filterMarginDashboardRows(
-    searchedRows,
+    rows,
     marginFilter,
     new Decimal(targetMargin),
   );
@@ -208,9 +200,9 @@ export default function DashboardScreen() {
   };
 
   const filterTiles = [
-    { id: 'all', label: t('dashboard.filterAll'), count: searchedRows.length },
-    { id: 'below-target', label: t('dashboard.filterBelowTarget'), count: searchBelowTargetCount },
-    { id: 'target-met', label: t('dashboard.filterTargetMet'), count: searchTargetMetCount },
+    { id: 'all', label: t('dashboard.filterAll'), count: rows.length },
+    { id: 'below-target', label: t('dashboard.filterBelowTarget'), count: belowTargetCount },
+    { id: 'target-met', label: t('dashboard.filterTargetMet'), count: pricedRows.length - belowTargetCount },
   ] satisfies { id: MarginDashboardFilter; label: string; count: number }[];
   const isMeetingTarget = pricedRows.length > 0 && belowTargetCount === 0;
   const summaryTone = !pricedRows.length
@@ -504,8 +496,6 @@ export default function DashboardScreen() {
   return (
     <SafeAreaView edges={['top']} className="flex-1" style={{ backgroundColor: HERO_TOP }}>
       <DashboardHeader
-        query={query}
-        onChangeQuery={setQuery}
         view={view}
         onChangeView={setView}
         onOpenAnalytics={() =>
@@ -571,21 +561,6 @@ export default function DashboardScreen() {
               <Text className="text-center font-inter text-[14px] leading-[20px] text-muted">
                 {t('dashboard.emptyBody')}
               </Text>
-            </View>
-          ) : query.trim() && searchedRows.length === 0 ? (
-            <View className="items-center gap-2 px-4 py-8">
-              <Text className="text-center font-inter text-[14px] text-muted">
-                {t('dashboard.searchNoResults')}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('dashboard.clearSearch')}
-                onPress={() => setQuery('')}
-                className="min-h-11 justify-center">
-                <Text className="font-inter-semibold text-[14px] text-brand">
-                  {t('dashboard.clearSearch')}
-                </Text>
-              </Pressable>
             </View>
           ) : marginFilter !== 'all' ? (
             <View className="items-center gap-2 px-4 py-8">

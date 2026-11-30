@@ -1,19 +1,15 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from 'expo-symbols';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { Colors, HERO_GRADIENT } from '@shared/theme';
+import { HERO_GRADIENT } from '@shared/theme';
 
 export function DashboardHeader({
-  query,
-  onChangeQuery,
   onOpenAnalytics,
   view,
   onChangeView,
 }: {
-  query: string;
-  onChangeQuery: (query: string) => void;
   onOpenAnalytics: () => void;
   view: 'dishes' | 'monthly';
   onChangeView: (view: 'dishes' | 'monthly') => void;
@@ -64,36 +60,6 @@ export function DashboardHeader({
           </Pressable>
         ))}
       </View>
-
-      {view === 'dishes' ? <View className="mt-3.5 flex-row items-center rounded-2xl bg-surface px-3 shadow-md">
-        <SymbolView
-          name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
-          tintColor={Colors.light.tabIconDefault}
-          size={20}
-        />
-        <TextInput
-          accessibilityLabel={t('dashboard.searchDishes')}
-          value={query}
-          onChangeText={onChangeQuery}
-          placeholder={t('dashboard.searchDishes')}
-          placeholderTextColor={Colors.light.tabIconDefault}
-          returnKeyType="search"
-          className="min-h-12 flex-1 px-3 py-0 font-inter text-[15px] text-ink"
-        />
-        {query ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('dashboard.clearSearch')}
-            onPress={() => onChangeQuery('')}
-            className="h-12 w-12 items-center justify-center">
-            <SymbolView
-              name={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }}
-              tintColor={Colors.light.tabIconDefault}
-              size={20}
-            />
-          </Pressable>
-        ) : null}
-      </View> : null}
     </LinearGradient>
   );
 }
