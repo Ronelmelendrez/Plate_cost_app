@@ -20,7 +20,7 @@ import { createDrizzleClient } from '@core/db/client';
 import { globalSettings, salesPlan as salesPlanTable } from '@core/db/schema';
 import { sharePdfFile, SharingUnavailableError } from '@features/backup';
 import { deleteExpense, listExpenses, saveExpense, type Expense, type ExpenseDraft } from '@features/expenses';
-import { getRecipeWorkspace } from '@features/recipes/data/recipeRepository';
+import { getRecipeWorkspace } from '@features/recipes';
 import { Colors, HERO_BOTTOM } from '@shared/theme';
 import { BottomSheet, Button, TextField } from '@shared/ui';
 import { eq } from 'drizzle-orm';

@@ -38,14 +38,16 @@ import {
   saveIngredient,
   type Ingredient,
   type IngredientPriceRecord,
-} from '@features/ingredients/data/ingredientRepository';
+} from '../data/ingredientRepository';
 import {
   IngredientConversionEditor,
   type ConversionDraft,
-} from '@features/ingredients/components/IngredientConversionEditor';
-import type { PriceChangeImpactReport } from '@features/impact/data/impactRepository';
-import { getPriceChangeImpact } from '@features/impact/data/impactRepository';
-import { PriceChangeImpactSheet } from '@features/impact/components/PriceChangeImpactSheet';
+} from '../components/IngredientConversionEditor';
+import {
+  getPriceChangeImpact,
+  PriceChangeImpactSheet,
+  type PriceChangeImpactReport,
+} from '@features/impact';
 import { Button, TextField } from '@shared/ui';
 import { Colors, HERO_GRADIENT, HERO_TOP } from '@shared/theme';
 

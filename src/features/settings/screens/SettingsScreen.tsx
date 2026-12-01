@@ -26,8 +26,8 @@ import {
   validateSettingsDraft,
   type AppSettingsDraft,
   type SalesChannelDraft,
-} from '@features/settings/data/settingsRepository';
-import { ChannelSettingsRow } from '@features/settings/components/ChannelSettingsRow';
+} from '../data/settingsRepository';
+import { ChannelSettingsRow } from '../components/ChannelSettingsRow';
 import { Button, TextField } from '@shared/ui';
 import { HERO_GRADIENT, HERO_TOP } from '@shared/theme';
 

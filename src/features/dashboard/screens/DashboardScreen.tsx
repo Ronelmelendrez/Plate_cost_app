@@ -21,18 +21,18 @@ import {
   snoozeBackupReminder,
 } from "@features/backup";
 import { MonthlyBreakEvenPanel } from "@features/breakeven";
-import { DashboardHeader } from "@features/dashboard/components/DashboardHeader";
-import { MarginDishRow } from "@features/dashboard/components/MarginDishRow";
+import { DashboardHeader } from "../components/DashboardHeader";
+import { MarginDishRow } from "../components/MarginDishRow";
 import {
   buildMarginDashboardRows,
   getMarginStatus,
   sortMarginDashboardRows,
-} from "@features/dashboard/domain/marginDashboard";
+} from "../domain/marginDashboard";
 import {
   filterMarginDashboardRows,
   type MarginDashboardFilter,
-} from "@features/dashboard/domain/marginFilters";
-import { getRecipeWorkspace } from "@features/recipes/data/recipeRepository";
+} from "../domain/marginFilters";
+import { getRecipeWorkspace } from "@features/recipes";
 import { saveTargetMargin, type AppSettings } from "@features/settings";
 import { Colors, HERO_BOTTOM, HERO_TOP } from "@shared/theme";
 

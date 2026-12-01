@@ -20,18 +20,15 @@ import {
 import { createDrizzleClient } from '@core/db/client';
 import {
   getPriceChangeImpact,
+  PriceChangeImpactSheet,
   type PriceChangeImpactReport,
-} from '@features/impact/data/impactRepository';
-import { PriceChangeImpactSheet } from '@features/impact/components/PriceChangeImpactSheet';
-import {
-  getAppSettings,
-  type AppSettings,
-} from '@features/settings/data/settingsRepository';
+} from '@features/impact';
+import { getAppSettings, type AppSettings } from '@features/settings';
 import {
   getPackagingItem,
   savePackagingItem,
-} from '@features/packaging/data/packagingRepository';
-import type { PackagingItem } from '@features/packaging/types';
+} from '../data/packagingRepository';
+import type { PackagingItem } from '../types';
 import { Button, TextField } from '@shared/ui';
 import { HERO_GRADIENT, HERO_TOP } from '@shared/theme';
 

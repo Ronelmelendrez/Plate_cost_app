@@ -2,7 +2,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { formatDecimalInput } from '@core/costing/money';
-import type { SalesChannelDraft } from '@features/settings/data/settingsRepository';
+import type { SalesChannelDraft } from '../data/settingsRepository';
 import { TextField } from '@shared/ui';
 
 interface ChannelSettingsRowProps {

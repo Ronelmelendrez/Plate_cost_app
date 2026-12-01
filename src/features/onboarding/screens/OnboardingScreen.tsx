@@ -20,7 +20,7 @@ import {
 } from '@core/costing/money';
 import { getDefaultRoundingRule } from '@core/costing/suggestedPrice';
 import { createDrizzleClient } from '@core/db/client';
-import { getRecipeEditorData } from '@features/recipes/data/recipeRepository';
+import { getRecipeEditorData } from '@features/recipes';
 import {
   getAppSettings,
   listSalesChannels,
@@ -39,7 +39,7 @@ import {
   getStarterTemplates,
   type StarterIngredientTemplate,
 } from '../data/starterTemplates';
-import { getMarginStatus, type MarginStatus } from '@features/dashboard/domain/marginDashboard';
+import { getMarginStatus, type MarginStatus } from '@features/dashboard';
 import { Button, TextField } from '@shared/ui';
 import { Colors, HERO_GRADIENT, HERO_TOP } from '@shared/theme';
 

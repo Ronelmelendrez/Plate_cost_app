@@ -10,9 +10,9 @@ import { createDrizzleClient } from '@core/db/client';
 import {
   getPriceChangeImpact,
   type PriceChangeImpactReport,
-} from '@features/impact/data/impactRepository';
-import { ImpactDishRow } from '@features/impact/components/PriceChangeImpactSheet';
-import { getImpactSource } from '@features/impact/domain/impactSource';
+} from '../data/impactRepository';
+import { ImpactDishRow } from '../components/PriceChangeImpactSheet';
+import { getImpactSource } from '../domain/impactSource';
 import { Button } from '@shared/ui';
 import { Colors } from '@shared/theme';
 

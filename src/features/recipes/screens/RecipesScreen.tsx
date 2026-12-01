@@ -26,8 +26,8 @@ import {
   deleteRecipe,
   listRecipeSummaries,
   type RecipeSummary,
-} from "@features/recipes/data/recipeRepository";
-import { removeStoredRecipeImage } from "@features/recipes/data/recipeImages";
+} from "../data/recipeRepository";
+import { removeStoredRecipeImage } from "../data/recipeImages";
 import { getAppSettings, type AppSettings } from "@features/settings";
 import { Colors, HERO_BOTTOM, HERO_GRADIENT, HERO_TOP } from "@shared/theme";
 

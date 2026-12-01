@@ -24,7 +24,7 @@ import { createDrizzleClient } from '@core/db/client';
 import {
   getRecipeEditorData,
   saveRecipeChannelPrice,
-} from '@features/recipes/data/recipeRepository';
+} from '@features/recipes';
 import { getAppSettings, type SalesChannel } from '@features/settings';
 import { Button } from '@shared/ui';
 import { Colors } from '@shared/theme';

@@ -54,23 +54,28 @@ import {
   sharePdfFile,
   SharingUnavailableError,
 } from "@features/backup";
-import { PriceChangeImpactSheet } from "@features/impact/components/PriceChangeImpactSheet";
-import type { PriceChangeImpactReport } from "@features/impact/data/impactRepository";
-import { getPriceChangeImpact } from "@features/impact/data/impactRepository";
+import {
+  getPriceChangeImpact,
+  PriceChangeImpactSheet,
+  type PriceChangeImpactReport,
+} from "@features/impact";
 import type { Ingredient } from "@features/ingredients";
-import { PackagingPicker } from "@features/packaging/components/PackagingPicker";
-import { PackagingRow } from "@features/packaging/components/PackagingRow";
-import type {
-  PackagingItem,
-  RecipePackagingDraft,
-} from "@features/packaging/types";
-import { RecipeCostSummary } from "@features/recipes/components/RecipeCostSummary";
-import { RecipeItemPickerSheet } from "@features/recipes/components/RecipeItemPickerSheet";
-import { RecipeItemRow } from "@features/recipes/components/RecipeItemRow";
+import {
+  PackagingPicker,
+  PackagingRow,
+  type PackagingItem,
+  type RecipePackagingDraft,
+} from "@features/packaging";
+import { getAppSettings, type AppSettings, type SalesChannel } from "@features/settings";
+import { Colors, HERO_GRADIENT, HERO_TOP } from "@shared/theme";
+import { Button, TextField } from "@shared/ui";
+import { RecipeCostSummary } from "../components/RecipeCostSummary";
+import { RecipeItemPickerSheet } from "../components/RecipeItemPickerSheet";
+import { RecipeItemRow } from "../components/RecipeItemRow";
 import {
   persistRecipeImage,
   removeStoredRecipeImage,
-} from "@features/recipes/data/recipeImages";
+} from "../data/recipeImages";
 import {
   getRecipeEditorData,
   getRecipeWorkspace,
@@ -78,14 +83,7 @@ import {
   RecipeUnitChangeInUseError,
   type Recipe,
   type RecipeItemDraft,
-} from "@features/recipes/data/recipeRepository";
-import {
-  getAppSettings,
-  type AppSettings,
-  type SalesChannel,
-} from "@features/settings";
-import { Colors, HERO_GRADIENT, HERO_TOP } from "@shared/theme";
-import { Button, TextField } from "@shared/ui";
+} from "../data/recipeRepository";
 
 const localeInfo = getLocales()[0];
 const deviceLocale = localeInfo?.languageTag ?? "en-US";

@@ -8,7 +8,7 @@ import {
   formatMargin,
   type MarginDashboardRow,
   type MarginStatus,
-} from '@features/dashboard/domain/marginDashboard';
+} from '../domain/marginDashboard';
 import { Colors } from '@shared/theme';
 
 const statusStyles = {

@@ -28,7 +28,7 @@ import {
   markIngredientRecent,
   setIngredientFavourite,
   type IngredientListItem,
-} from "@features/ingredients/data/ingredientRepository";
+} from "../data/ingredientRepository";
 import {
   deletePackagingItem,
   listPackagingItems,

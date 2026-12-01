@@ -7,7 +7,7 @@ import { formatCurrency } from '@core/costing/money';
 import type {
   PriceChangeImpactReport,
   PriceImpactDish,
-} from '@features/impact/data/impactRepository';
+} from '../data/impactRepository';
 import { BottomSheet, Button } from '@shared/ui';
 import { Colors } from '@shared/theme';
 

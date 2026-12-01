@@ -32,10 +32,7 @@ import {
   type RecipeUnitSizes,
   type RecipeYieldUnit,
 } from '@core/costing/units';
-import {
-  getAppSettings,
-  listSalesChannels,
-} from '@features/settings/data/settingsRepository';
+import { getAppSettings, listSalesChannels } from '@features/settings';
 import type { RecipePackagingDraft } from '@features/packaging';
 
 export type Recipe = typeof recipes.$inferSelect;

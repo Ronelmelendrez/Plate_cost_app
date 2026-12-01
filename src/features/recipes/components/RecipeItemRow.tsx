@@ -8,7 +8,7 @@ import {
   formatDecimalInput,
   formatUnitCost,
 } from '@core/costing/money';
-import type { RecipeItemDraft } from '@features/recipes/data/recipeRepository';
+import type { RecipeItemDraft } from '../data/recipeRepository';
 interface RecipeItemRowProps {
   item: RecipeItemDraft;
   name: string;

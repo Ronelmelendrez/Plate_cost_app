@@ -11,15 +11,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { currencyFractionDigits } from '@core/costing/money';
 import { createDrizzleClient } from '@core/db/client';
-import { getRecipeWorkspace } from '@features/recipes/data/recipeRepository';
-import { MarginDishRow } from '@features/dashboard/components/MarginDishRow';
+import { getRecipeWorkspace } from '@features/recipes';
+import { MarginDishRow } from '../components/MarginDishRow';
 import {
   buildMarginDashboardRows,
   getMarginStatus,
   sortMarginDashboardRows,
   type MarginDashboardRow,
-} from '@features/dashboard/domain/marginDashboard';
-import { summarizeMarginDashboardRows } from '@features/dashboard/domain/marginAnalytics';
+} from '../domain/marginDashboard';
+import { summarizeMarginDashboardRows } from '../domain/marginAnalytics';
 import { Colors, HERO_BOTTOM, HERO_TOP } from '@shared/theme';
 
 type RecipeWorkspace = Awaited<ReturnType<typeof getRecipeWorkspace>>;
