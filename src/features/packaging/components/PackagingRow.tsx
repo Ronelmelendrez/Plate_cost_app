@@ -42,7 +42,7 @@ export function PackagingRow({
           .join(', ');
 
   return (
-    <View className="flex-row items-center gap-2 rounded-3xl border border-line bg-surface p-3 shadow-sm">
+    <View className="flex-row items-start gap-2 rounded-2xl border border-line bg-bg p-3">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('packaging.editLine', {
@@ -70,8 +70,8 @@ export function PackagingRow({
         accessibilityRole="button"
         accessibilityLabel={t('packaging.removeLine')}
         onPress={onRemove}
-        className="h-11 w-11 items-center justify-center rounded-full bg-bg">
-        <Text className="font-inter-bold text-lg text-bad">×</Text>
+        className="h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface">
+        <Text className="text-[17px] leading-[20px] font-inter-bold text-bad">×</Text>
       </Pressable>
     </View>
   );

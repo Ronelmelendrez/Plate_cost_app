@@ -147,8 +147,6 @@ export default function RecipeDetailScreen() {
     Record<string, string>
   >({});
   const [selectedChannelIds, setSelectedChannelIds] = useState<string[]>([]);
-  const [expandedChannelPriceId, setExpandedChannelPriceId] =
-    useState<string>();
   const [items, setItems] = useState<RecipeItemDraft[]>([]);
   const [packaging, setPackaging] = useState<RecipePackagingDraft[]>([]);
   const [notes, setNotes] = useState("");
@@ -196,7 +194,6 @@ export default function RecipeDetailScreen() {
           data.channels[0];
         setSelectedChannelIds(initialChannel ? [initialChannel.id] : []);
         setChannelPriceValues({});
-        setExpandedChannelPriceId(initialChannel?.id);
       } else {
         const data = await getRecipeEditorData(
           database,
@@ -234,7 +231,6 @@ export default function RecipeDetailScreen() {
             ]),
           ),
         );
-        setExpandedChannelPriceId(storedPrices[0]?.channelId);
         setName(data.recipe.name);
         setIsSubRecipe(data.recipe.isSubRecipe);
         setPortions(String(data.recipe.portions));
@@ -494,9 +490,6 @@ export default function RecipeDetailScreen() {
       isSelected
         ? current.filter((id) => id !== channelId)
         : [...current, channelId],
-    );
-    setExpandedChannelPriceId((current) =>
-      isSelected ? (current === channelId ? undefined : current) : channelId,
     );
     setFormErrors((current) => ({ ...current, channelPrices: undefined }));
   };
@@ -1046,30 +1039,54 @@ export default function RecipeDetailScreen() {
           </Text>
         ) : null}
         <View className="rounded-3xl border border-line bg-surface p-4 shadow-sm">
-          <TextField
-            label={t("recipes.name")}
-            value={name}
-            onChangeText={(value) => {
-              setName(value);
-              setFormErrors((current) => ({ ...current, name: undefined }));
-            }}
-            error={formErrors.name}
-          />
+          <View className="gap-3">
+            <View className="gap-1">
+              <Text className="text-lg font-inter-bold text-ink">
+                {t("recipes.name")}
+              </Text>
+              <Text className="font-inter text-[13px] leading-[18px] text-muted">
+                {t("recipes.nameHint")}
+              </Text>
+            </View>
+            <View className="rounded-2xl border border-line bg-bg p-3">
+              <TextField
+                label={t("recipes.name")}
+                value={name}
+                onChangeText={(value) => {
+                  setName(value);
+                  setFormErrors((current) => ({ ...current, name: undefined }));
+                }}
+                error={formErrors.name}
+              />
+            </View>
+          </View>
         </View>
         {!isSubRecipe ? (
           <View className="gap-3 rounded-3xl border border-line bg-surface p-4 shadow-sm">
-            <Text className="text-sm font-inter-semibold text-ink">
-              {t("recipes.photo")}
-            </Text>
+            <View className="flex-row items-start justify-between gap-3">
+              <View className="min-w-0 flex-1 gap-1">
+                <Text className="text-lg font-inter-bold text-ink">
+                  {t("recipes.photo")}
+                </Text>
+                <Text className="font-inter text-[13px] leading-[18px] text-muted">
+                  {t("recipes.photoHint")}
+                </Text>
+              </View>
+              <View className="shrink-0 rounded-full bg-brandSoft px-3 py-1.5">
+                <Text className="font-inter-semibold text-[12px] text-brand">
+                  {t("recipes.photoCount", { count: imageUri ? 1 : 0 })}
+                </Text>
+              </View>
+            </View>
             {imageUri ? (
               <Image
                 accessibilityLabel={t("recipes.photo")}
                 source={{ uri: imageUri }}
                 resizeMode="cover"
-                className="h-48 w-full rounded-xl"
+                className="h-48 w-full rounded-2xl"
               />
             ) : (
-              <View className="h-48 items-center justify-center gap-2 rounded-xl border border-line bg-surface">
+              <View className="h-48 items-center justify-center gap-2 rounded-2xl border border-dashed border-line bg-bg">
                 <SymbolView
                   name={{ ios: "photo", android: "image", web: "image" }}
                   tintColor={Colors.light.tabIconDefault}
@@ -1088,7 +1105,7 @@ export default function RecipeDetailScreen() {
                 )}
                 disabled={!isReady || isPickingPhoto || isSaving}
                 onPress={() => void pickDishPhoto()}
-                className={`min-h-12 flex-1 items-center justify-center rounded-xl border border-line bg-surface px-3 ${
+                className={`min-h-12 flex-1 items-center justify-center rounded-2xl border border-line bg-brandSoft px-3 ${
                   isPickingPhoto ? "opacity-50" : ""
                 }`}
               >
@@ -1106,7 +1123,7 @@ export default function RecipeDetailScreen() {
                     setPendingPhoto(null);
                     setPhotoError("");
                   }}
-                  className="min-h-12 flex-1 items-center justify-center rounded-xl border border-line bg-surface px-3"
+                  className="min-h-12 flex-1 items-center justify-center rounded-2xl border border-line bg-badSoft px-3"
                 >
                   <Text className="text-base font-inter-semibold text-bad">
                     {t("recipes.removePhoto")}
@@ -1126,30 +1143,44 @@ export default function RecipeDetailScreen() {
         ) : null}
         {isSubRecipe ? (
           <View className="gap-4 rounded-3xl border border-line bg-surface p-4 shadow-sm">
-            <TextField
-              label={t("recipes.batchYield")}
-              value={batchYieldQuantity}
-              onChangeText={(value) => {
-                setBatchYieldQuantity(value);
-                setFormErrors((current) => ({
-                  ...current,
-                  batchYield: undefined,
-                }));
-              }}
-              onBlur={() =>
-                setBatchYieldQuantity(
-                  formatDecimalInput(batchYieldQuantity, locale),
-                )
-              }
-              keyboardType="decimal-pad"
-              suffix={t(`units.${batchYieldUnit}`)}
-              error={formErrors.batchYield}
-            />
-            <View className="gap-2">
-              <Text className="text-sm font-inter-semibold text-ink">
+            <View className="flex-row items-start justify-between gap-3">
+              <View className="min-w-0 flex-1 gap-1">
+                <Text className="text-lg font-inter-bold text-ink">
+                  {t("recipes.batchYield")}
+                </Text>
+                <Text className="font-inter text-[13px] leading-[18px] text-muted">
+                  {t("recipes.batchYieldHint")}
+                </Text>
+              </View>
+            </View>
+            <View className="gap-3 rounded-2xl border border-line bg-bg p-3">
+              <TextField
+                label={t("recipes.batchYield")}
+                value={batchYieldQuantity}
+                onChangeText={(value) => {
+                  setBatchYieldQuantity(value);
+                  setFormErrors((current) => ({
+                    ...current,
+                    batchYield: undefined,
+                  }));
+                }}
+                onBlur={() =>
+                  setBatchYieldQuantity(
+                    formatDecimalInput(batchYieldQuantity, locale),
+                  )
+                }
+                keyboardType="decimal-pad"
+                suffix={t(`units.${batchYieldUnit}`)}
+                error={formErrors.batchYield}
+              />
+              <Text className="text-[13px] font-inter-semibold text-ink">
                 {t("recipes.yieldUnit")}
               </Text>
-              <View className="flex-row gap-2">
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerClassName="gap-2"
+              >
                 {RECIPE_YIELD_UNITS.map((yieldUnit) => (
                   <Pressable
                     accessibilityRole="button"
@@ -1161,91 +1192,154 @@ export default function RecipeDetailScreen() {
                     })}
                     onPress={() => setBatchYieldUnit(yieldUnit)}
                     key={yieldUnit}
-                    className={`min-h-12 min-w-12 items-center justify-center rounded-xl border px-3 ${
+                    className={`min-h-12 min-w-12 items-center justify-center rounded-full border px-4 ${
                       batchYieldUnit === yieldUnit
-                        ? "border-ink bg-surface"
-                        : "border-line bg-surface"
+                        ? "border-brand bg-brand"
+                        : "border-line bg-bg"
                     }`}
                   >
-                    <Text className="font-inter text-base text-ink">
+                    <Text
+                      className={`font-inter-semibold text-[13px] ${
+                        batchYieldUnit === yieldUnit ? "text-white" : "text-ink"
+                      }`}
+                    >
                       {t(`units.${yieldUnit}`)}
                     </Text>
                   </Pressable>
                 ))}
-              </View>
+              </ScrollView>
             </View>
           </View>
         ) : (
           <View className="rounded-3xl border border-line bg-surface p-4 shadow-sm">
-            <TextField
-              label={t("recipes.portions")}
-              value={portions}
-              onChangeText={(value) => {
-                setPortions(value);
-                setFormErrors((current) => ({
-                  ...current,
-                  portions: undefined,
-                }));
-              }}
-              onBlur={() => setPortions(formatDecimalInput(portions, locale))}
-              keyboardType="decimal-pad"
-              error={formErrors.portions}
-            />
+            <View className="gap-3">
+              <View className="gap-1">
+                <Text className="text-lg font-inter-bold text-ink">
+                  {t("recipes.portions")}
+                </Text>
+                <Text className="font-inter text-[13px] leading-[18px] text-muted">
+                  {t("recipes.portionsHint")}
+                </Text>
+              </View>
+              <View className="rounded-2xl border border-line bg-bg p-3">
+                <TextField
+                  label={t("recipes.portions")}
+                  value={portions}
+                  onChangeText={(value) => {
+                    setPortions(value);
+                    setFormErrors((current) => ({
+                      ...current,
+                      portions: undefined,
+                    }));
+                  }}
+                  onBlur={() =>
+                    setPortions(formatDecimalInput(portions, locale))
+                  }
+                  keyboardType="decimal-pad"
+                  error={formErrors.portions}
+                />
+              </View>
+            </View>
           </View>
         )}
 
         {!isSubRecipe ? (
           <View className="gap-3 rounded-3xl border border-line bg-surface p-4 shadow-sm">
-            <Text className="text-lg font-inter-bold text-ink">
-              {t("recipes.salesChannels")}
-            </Text>
-            {workspace?.channels.map((channel) => {
-              const isSelected = selectedChannelIds.includes(channel.id);
-              const isPriceExpanded = expandedChannelPriceId === channel.id;
-              return (
-                <View className="border-b border-line py-2" key={channel.id}>
-                  <View className="min-h-12 flex-row items-center">
-                    <Pressable
-                      accessibilityRole="switch"
-                      accessibilityState={{ checked: isSelected }}
-                      accessibilityLabel={t("recipes.selectSalesChannel", {
-                        name: channel.name,
-                      })}
-                      onPress={() => toggleChannel(channel.id)}
-                      className="min-h-12 flex-1 flex-row items-center justify-between"
-                    >
-                      <View className="flex-1 gap-1">
-                        <Text className="text-base font-inter-semibold text-ink">
-                          {channel.name}
-                        </Text>
-                        <Text className="font-inter text-sm text-muted">
-                          {t("recipes.channelFeesSummary", {
-                            commission: channel.commissionPct,
-                            payment: channel.paymentFeePct,
-                          })}
-                        </Text>
-                      </View>
-                      <Text className="ms-3 text-base font-inter-semibold text-brand">
-                        {isSelected ? t("settings.on") : t("settings.off")}
-                      </Text>
-                    </Pressable>
-                    {isSelected ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={t("recipes.editChannelPrice", {
-                          name: channel.name,
-                        })}
-                        onPress={() => setExpandedChannelPriceId(channel.id)}
-                        className="ms-2 min-h-12 justify-center px-2"
+            <View className="flex-row items-start justify-between gap-3">
+              <View className="min-w-0 flex-1 gap-1">
+                <Text className="text-lg font-inter-bold text-ink">
+                  {t("recipes.salesChannels")}
+                </Text>
+                <Text className="font-inter text-[13px] leading-[18px] text-muted">
+                  {t("recipes.salesChannelHint")}
+                </Text>
+              </View>
+              <View className="shrink-0 rounded-full bg-brandSoft px-3 py-1.5">
+                <Text className="font-inter-semibold text-[12px] text-brand">
+                  {t("recipes.selectedChannelCount", {
+                    count: selectedChannelIds.length,
+                  })}
+                </Text>
+              </View>
+            </View>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerClassName="gap-2"
+            >
+              {workspace?.channels.map((channel) => {
+                const isSelected = selectedChannelIds.includes(channel.id);
+                return (
+                  <Pressable
+                    key={channel.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSelected }}
+                    accessibilityLabel={t("recipes.selectSalesChannel", {
+                      name: channel.name,
+                    })}
+                    onPress={() => toggleChannel(channel.id)}
+                    className={`min-h-11 items-center justify-center rounded-full border px-4 ${
+                      isSelected
+                        ? "border-brand bg-brand"
+                        : "border-line bg-bg"
+                    }`}
+                  >
+                    <View className="flex-row items-center gap-2">
+                      {isSelected ? (
+                        <View className="h-4 w-4 items-center justify-center rounded-full bg-white">
+                          <Text className="text-[11px] leading-none text-brand">
+                            ✓
+                          </Text>
+                        </View>
+                      ) : null}
+                      <Text
+                        className={`font-inter-semibold text-[14px] ${
+                          isSelected ? "text-white" : "text-ink"
+                        }`}
                       >
-                        <Text className="text-sm font-inter-semibold text-brand">
-                          {t("settings.edit")}
-                        </Text>
-                      </Pressable>
-                    ) : null}
-                  </View>
-                  {isSelected && isPriceExpanded ? (
-                    <View className="pb-3 pt-2">
+                        {channel.name}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            {selectedChannelIds.length > 0 ? (
+              <View className="gap-3">
+                {workspace?.channels
+                  .filter((channel) => selectedChannelIds.includes(channel.id))
+                  .map((channel) => (
+                    <View
+                      key={channel.id}
+                      className="gap-3 rounded-2xl border border-line bg-bg p-3"
+                    >
+                      <View className="flex-row items-start justify-between gap-3">
+                        <View className="min-w-0 flex-1 gap-1">
+                          <Text className="text-base font-inter-semibold text-ink">
+                            {channel.name}
+                          </Text>
+                          <Text className="font-inter text-[12px] leading-[17px] text-muted">
+                            {t("recipes.channelFeesSummary", {
+                              commission: channel.commissionPct,
+                              payment: channel.paymentFeePct,
+                            })}
+                          </Text>
+                        </View>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={t("recipes.selectSalesChannel", {
+                            name: channel.name,
+                          })}
+                          onPress={() => toggleChannel(channel.id)}
+                          className="h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface"
+                        >
+                          <Text className="text-[17px] leading-[20px] font-inter-bold text-bad">
+                            ×
+                          </Text>
+                        </Pressable>
+                      </View>
                       <TextField
                         label={t("recipes.channelPrice", {
                           name: channel.name,
@@ -1275,10 +1369,15 @@ export default function RecipeDetailScreen() {
                         suffix={priceAffixes.suffix}
                       />
                     </View>
-                  ) : null}
-                </View>
-              );
-            })}
+                  ))}
+              </View>
+            ) : (
+              <View className="items-center rounded-2xl border border-dashed border-line bg-bg px-4 py-5">
+                <Text className="text-center font-inter text-[13px] leading-[18px] text-muted">
+                  {t("recipes.channelRequired")}
+                </Text>
+              </View>
+            )}
             {formErrors.channelPrices ? (
               <Text
                 accessibilityRole="alert"
@@ -1291,16 +1390,30 @@ export default function RecipeDetailScreen() {
         ) : null}
 
         <View className="gap-3 rounded-3xl border border-line bg-surface p-4 shadow-sm">
-          <View className="flex-row items-center justify-between">
-            <Text className="text-lg font-inter-bold text-ink">
-              {t("recipes.items")}
-            </Text>
+          <View className="flex-row items-start justify-between gap-3">
+            <View className="min-w-0 flex-1 gap-1">
+              <Text className="text-lg font-inter-bold text-ink">
+                {t("recipes.items")}
+              </Text>
+              <Text className="font-inter text-[13px] leading-[18px] text-muted">
+                {t("recipes.itemsHint")}
+              </Text>
+            </View>
+            <View className="shrink-0 rounded-full bg-brandSoft px-3 py-1.5">
+              <Text className="font-inter-semibold text-[12px] text-brand">
+                {t("recipes.itemCount", { count: items.length })}
+              </Text>
+            </View>
+          </View>
+          <View className="flex-row justify-end">
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t("recipes.addItem")}
               disabled={!workspace}
               onPress={() => openItemPicker()}
-              className={`min-h-12 justify-center px-3 ${workspace ? "" : "opacity-50"}`}
+              className={`min-h-11 items-center justify-center rounded-full border border-line bg-brandSoft px-4 ${
+                workspace ? "" : "opacity-50"
+              }`}
             >
               <Text className="text-base font-inter-semibold text-brand">
                 {t("recipes.addItem")}
@@ -1329,9 +1442,11 @@ export default function RecipeDetailScreen() {
               );
             })
           ) : (
-            <Text className="font-inter text-base text-muted">
-              {t("recipes.noItems")}
-            </Text>
+            <View className="items-center rounded-2xl border border-dashed border-line bg-bg px-4 py-5">
+              <Text className="text-center font-inter text-[13px] leading-[18px] text-muted">
+                {t("recipes.noItems")}
+              </Text>
+            </View>
           )}
           {formErrors.items ? (
             <Text
@@ -1344,16 +1459,30 @@ export default function RecipeDetailScreen() {
         </View>
         {!isSubRecipe ? (
           <View className="gap-3 rounded-3xl border border-line bg-surface p-4 shadow-sm">
-            <View className="flex-row items-center justify-between">
-              <Text className="text-lg font-inter-bold text-ink">
-                {t("packaging.sectionTitle")}
-              </Text>
+            <View className="flex-row items-start justify-between gap-3">
+              <View className="min-w-0 flex-1 gap-1">
+                <Text className="text-lg font-inter-bold text-ink">
+                  {t("packaging.sectionTitle")}
+                </Text>
+                <Text className="font-inter text-[13px] leading-[18px] text-muted">
+                  {t("packaging.packagingHint")}
+                </Text>
+              </View>
+              <View className="shrink-0 rounded-full bg-brandSoft px-3 py-1.5">
+                <Text className="font-inter-semibold text-[12px] text-brand">
+                  {t("packaging.lineCount", { count: packaging.length })}
+                </Text>
+              </View>
+            </View>
+            <View className="flex-row justify-end">
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t("packaging.addLine")}
                 disabled={!workspace}
                 onPress={() => openPackagingPicker()}
-                className={`min-h-12 justify-center px-3 ${workspace ? "" : "opacity-50"}`}
+                className={`min-h-11 items-center justify-center rounded-full border border-line bg-brandSoft px-4 ${
+                  workspace ? "" : "opacity-50"
+                }`}
               >
                 <Text className="text-base font-inter-semibold text-brand">
                   {t("packaging.addLine")}
@@ -1380,9 +1509,11 @@ export default function RecipeDetailScreen() {
                 />
               ))
             ) : (
-              <Text className="font-inter text-base text-muted">
-                {t("packaging.noLines")}
-              </Text>
+              <View className="items-center rounded-2xl border border-dashed border-line bg-bg px-4 py-5">
+                <Text className="text-center font-inter text-[13px] leading-[18px] text-muted">
+                  {t("packaging.noLines")}
+                </Text>
+              </View>
             )}
             <Text className="font-inter text-sm leading-5 text-muted">
               {t("packaging.wasteHelp")}
@@ -1457,9 +1588,14 @@ export default function RecipeDetailScreen() {
             onPress={() => setIsMoreOptionsOpen((open) => !open)}
             className="min-h-12 flex-row items-center justify-between"
           >
-            <Text className="text-base font-inter-semibold text-ink">
-              {t("recipes.moreOptions")}
-            </Text>
+            <View className="min-w-0 flex-1 gap-0.5">
+              <Text className="text-lg font-inter-bold text-ink">
+                {t("recipes.moreOptions")}
+              </Text>
+              <Text className="font-inter text-[12px] text-muted">
+                {t("recipes.moreOptionsHint")}
+              </Text>
+            </View>
             <SymbolView
               name={
                 isMoreOptionsOpen
@@ -1480,41 +1616,43 @@ export default function RecipeDetailScreen() {
           </Pressable>
           {isMoreOptionsOpen ? (
             <View className="gap-4 pb-2 pt-3">
-              <TextField
-                label={t("recipes.laborMinutes")}
-                value={laborMinutes}
-                onChangeText={(value) => {
-                  setLaborMinutes(value);
-                  setFormErrors((current) => ({
-                    ...current,
-                    laborMinutes: undefined,
-                  }));
-                }}
-                onBlur={() =>
-                  setLaborMinutes(formatDecimalInput(laborMinutes, locale))
-                }
-                keyboardType="decimal-pad"
-                error={formErrors.laborMinutes}
-              />
-              <TextField
-                label={t("recipes.hourlyRate")}
-                value={laborRate}
-                onChangeText={(value) => {
-                  setLaborRate(value);
-                  setFormErrors((current) => ({
-                    ...current,
-                    laborRate: undefined,
-                  }));
-                }}
-                onBlur={() =>
-                  setLaborRate(formatDecimalInput(laborRate, locale))
-                }
-                keyboardType="decimal-pad"
-                prefix={priceAffixes.prefix}
-                suffix={priceAffixes.suffix}
-                error={formErrors.laborRate}
-              />
-              <View className="gap-2">
+              <View className="gap-3 rounded-2xl border border-line bg-bg p-3">
+                <TextField
+                  label={t("recipes.laborMinutes")}
+                  value={laborMinutes}
+                  onChangeText={(value) => {
+                    setLaborMinutes(value);
+                    setFormErrors((current) => ({
+                      ...current,
+                      laborMinutes: undefined,
+                    }));
+                  }}
+                  onBlur={() =>
+                    setLaborMinutes(formatDecimalInput(laborMinutes, locale))
+                  }
+                  keyboardType="decimal-pad"
+                  error={formErrors.laborMinutes}
+                />
+                <TextField
+                  label={t("recipes.hourlyRate")}
+                  value={laborRate}
+                  onChangeText={(value) => {
+                    setLaborRate(value);
+                    setFormErrors((current) => ({
+                      ...current,
+                      laborRate: undefined,
+                    }));
+                  }}
+                  onBlur={() =>
+                    setLaborRate(formatDecimalInput(laborRate, locale))
+                  }
+                  keyboardType="decimal-pad"
+                  prefix={priceAffixes.prefix}
+                  suffix={priceAffixes.suffix}
+                  error={formErrors.laborRate}
+                />
+              </View>
+              <View className="gap-2 rounded-2xl border border-line bg-bg p-3">
                 <Text className="text-sm font-inter-semibold text-ink">
                   {t("recipes.notes")}
                 </Text>

@@ -43,7 +43,7 @@ export function RecipeItemRow({
   const calculation = subRecipeCalculation ?? ingredientCalculation;
 
   return (
-    <View className="min-h-16 flex-row items-center rounded-3xl border border-line bg-surface p-3 shadow-sm">
+    <View className="min-h-16 flex-row items-start gap-2 rounded-2xl border border-line bg-bg p-3">
       <View className="min-w-0 flex-1">
         <Pressable
           accessibilityRole="button"
@@ -158,8 +158,8 @@ export function RecipeItemRow({
         accessibilityRole="button"
         accessibilityLabel={t('recipes.removeItem', { name })}
         onPress={onRemove}
-        className="ms-2 h-11 w-11 items-center justify-center rounded-full bg-bg">
-        <Text className="text-lg font-inter-bold text-bad">×</Text>
+        className="h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface">
+        <Text className="text-[17px] leading-[20px] font-inter-bold text-bad">×</Text>
       </Pressable>
     </View>
   );
