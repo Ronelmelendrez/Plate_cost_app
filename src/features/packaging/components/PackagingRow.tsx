@@ -42,7 +42,7 @@ export function PackagingRow({
           .join(', ');
 
   return (
-    <View className="flex-row items-center gap-2 rounded-2xl border border-line bg-surface p-3">
+    <View className="flex-row items-center gap-2 rounded-3xl border border-line bg-surface p-3 shadow-sm">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('packaging.editLine', {

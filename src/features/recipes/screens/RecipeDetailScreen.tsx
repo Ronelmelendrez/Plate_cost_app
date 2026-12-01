@@ -969,7 +969,7 @@ export default function RecipeDetailScreen() {
           </Text>
         </View>
 
-        <View className="mt-3 flex-row gap-2">
+        <View className="mt-3 flex-row rounded-2xl border border-white/30 bg-white/15 p-1">
           {(["dish", "sub-recipe"] as const).map((recipeType) => {
             const selected = isSubRecipe === (recipeType === "sub-recipe");
             const label = t(
@@ -996,10 +996,8 @@ export default function RecipeDetailScreen() {
                     setBatchYieldUnit("portion");
                   }
                 }}
-                className={`min-h-11 flex-1 items-center justify-center rounded-full border px-3 ${
-                  selected
-                    ? "border-white bg-white"
-                    : "border-white/30 bg-white/15"
+                className={`min-h-11 flex-1 items-center justify-center rounded-xl px-3 ${
+                  selected ? "bg-surface" : ""
                 }`}
               >
                 <Text
@@ -1018,10 +1016,10 @@ export default function RecipeDetailScreen() {
       <ScrollView
         className="flex-1 bg-bg"
         contentContainerStyle={{
-          gap: 20,
+          gap: 14,
           paddingHorizontal: 16,
-          paddingTop: 16,
-          paddingBottom: 24,
+          paddingTop: 14,
+          paddingBottom: 28,
         }}
         keyboardShouldPersistTaps="handled"
       >
@@ -1047,17 +1045,19 @@ export default function RecipeDetailScreen() {
             {formError}
           </Text>
         ) : null}
-        <TextField
-          label={t("recipes.name")}
-          value={name}
-          onChangeText={(value) => {
-            setName(value);
-            setFormErrors((current) => ({ ...current, name: undefined }));
-          }}
-          error={formErrors.name}
-        />
+        <View className="rounded-3xl border border-line bg-surface p-4 shadow-sm">
+          <TextField
+            label={t("recipes.name")}
+            value={name}
+            onChangeText={(value) => {
+              setName(value);
+              setFormErrors((current) => ({ ...current, name: undefined }));
+            }}
+            error={formErrors.name}
+          />
+        </View>
         {!isSubRecipe ? (
-          <View className="gap-2">
+          <View className="gap-3 rounded-3xl border border-line bg-surface p-4 shadow-sm">
             <Text className="text-sm font-inter-semibold text-ink">
               {t("recipes.photo")}
             </Text>
@@ -1125,7 +1125,7 @@ export default function RecipeDetailScreen() {
           </View>
         ) : null}
         {isSubRecipe ? (
-          <>
+          <View className="gap-4 rounded-3xl border border-line bg-surface p-4 shadow-sm">
             <TextField
               label={t("recipes.batchYield")}
               value={batchYieldQuantity}
@@ -1174,9 +1174,9 @@ export default function RecipeDetailScreen() {
                 ))}
               </View>
             </View>
-          </>
+          </View>
         ) : (
-          <>
+          <View className="rounded-3xl border border-line bg-surface p-4 shadow-sm">
             <TextField
               label={t("recipes.portions")}
               value={portions}
@@ -1191,12 +1191,12 @@ export default function RecipeDetailScreen() {
               keyboardType="decimal-pad"
               error={formErrors.portions}
             />
-          </>
+          </View>
         )}
 
         {!isSubRecipe ? (
-          <View className="gap-2">
-            <Text className="text-base font-inter-semibold text-ink">
+          <View className="gap-3 rounded-3xl border border-line bg-surface p-4 shadow-sm">
+            <Text className="text-lg font-inter-bold text-ink">
               {t("recipes.salesChannels")}
             </Text>
             {workspace?.channels.map((channel) => {
@@ -1290,9 +1290,9 @@ export default function RecipeDetailScreen() {
           </View>
         ) : null}
 
-        <View className="gap-2">
+        <View className="gap-3 rounded-3xl border border-line bg-surface p-4 shadow-sm">
           <View className="flex-row items-center justify-between">
-            <Text className="text-base font-inter-semibold text-ink">
+            <Text className="text-lg font-inter-bold text-ink">
               {t("recipes.items")}
             </Text>
             <Pressable
@@ -1343,9 +1343,9 @@ export default function RecipeDetailScreen() {
           ) : null}
         </View>
         {!isSubRecipe ? (
-          <View className="gap-2">
+          <View className="gap-3 rounded-3xl border border-line bg-surface p-4 shadow-sm">
             <View className="flex-row items-center justify-between">
-              <Text className="text-base font-inter-semibold text-ink">
+              <Text className="text-lg font-inter-bold text-ink">
                 {t("packaging.sectionTitle")}
               </Text>
               <Pressable
@@ -1449,7 +1449,7 @@ export default function RecipeDetailScreen() {
           currency={currency}
           locale={locale}
         />
-        <View className="border-t border-line pt-2">
+        <View className="rounded-3xl border border-line bg-surface px-4 py-2 shadow-sm">
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ expanded: isMoreOptionsOpen }}

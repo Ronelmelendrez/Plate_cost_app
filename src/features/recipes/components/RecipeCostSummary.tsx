@@ -54,8 +54,8 @@ export function RecipeCostSummary({
   const { t } = useTranslation();
 
   return (
-    <View className="gap-3 rounded-2xl border border-line bg-surface p-4">
-      <Text className="font-inter-semibold text-base text-ink">
+    <View className="gap-3 rounded-3xl border border-line bg-surface p-4 shadow-sm">
+      <Text className="font-inter-bold text-lg text-ink">
         {t('recipes.costSummary')}
       </Text>
       {error ? (
