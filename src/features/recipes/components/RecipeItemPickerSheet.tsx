@@ -23,7 +23,7 @@ import {
   type RecipeUnitSizes,
 } from '@core/costing/units';
 import { formatDecimalInput, parseDecimal } from '@core/costing/money';
-import type { Ingredient } from '@features/ingredients/data/ingredientRepository';
+import type { Ingredient } from '@features/ingredients';
 import type { Recipe, RecipeItemDraft } from '@features/recipes/data/recipeRepository';
 import { BottomSheet, Button, TextField } from '@shared/ui';
 import { Colors } from '@shared/theme';

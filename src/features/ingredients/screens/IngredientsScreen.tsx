@@ -7,7 +7,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { SymbolView } from "expo-symbols";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Modal, Pressable, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
@@ -23,12 +23,14 @@ import {
 } from "@core/costing/units";
 import { createDrizzleClient } from "@core/db/client";
 import {
+  deleteIngredient,
   listIngredients,
   markIngredientRecent,
   setIngredientFavourite,
   type IngredientListItem,
 } from "@features/ingredients/data/ingredientRepository";
 import {
+  deletePackagingItem,
   listPackagingItems,
   markPackagingRecent,
   setPackagingFavourite,
@@ -48,6 +50,7 @@ function IngredientRow({
   unitSystem,
   onPress,
   onToggleFavourite,
+  onDelete,
 }: {
   ingredient: IngredientListItem;
   currency: string;
@@ -55,6 +58,7 @@ function IngredientRow({
   unitSystem: UnitSystem;
   onPress: () => void;
   onToggleFavourite: () => void;
+  onDelete: () => void;
 }) {
   const { t } = useTranslation();
   const fractionDigits = currencyFractionDigits(currency, locale);
@@ -175,6 +179,20 @@ function IngredientRow({
           size={20}
         />
       </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("ingredients.deleteIngredient", {
+          name: ingredient.name,
+        })}
+        onPress={onDelete}
+        className="h-11 w-11 shrink-0 items-center justify-center rounded-full bg-badSoft"
+      >
+        <SymbolView
+          name={{ ios: "trash", android: "delete", web: "delete" }}
+          tintColor={Colors.light.bad}
+          size={20}
+        />
+      </Pressable>
     </View>
   );
 }
@@ -185,12 +203,14 @@ function PackagingLibraryRow({
   locale,
   onPress,
   onToggleFavourite,
+  onDelete,
 }: {
   item: PackagingItem;
   currency: string;
   locale: string;
   onPress: () => void;
   onToggleFavourite: () => void;
+  onDelete: () => void;
 }) {
   const { t } = useTranslation();
   const fractionDigits = currencyFractionDigits(currency, locale);
@@ -259,9 +279,25 @@ function PackagingLibraryRow({
           size={20}
         />
       </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("packaging.deleteItem", { name: item.name })}
+        onPress={onDelete}
+        className="h-11 w-11 shrink-0 items-center justify-center rounded-full bg-badSoft"
+      >
+        <SymbolView
+          name={{ ios: "trash", android: "delete", web: "delete" }}
+          tintColor={Colors.light.bad}
+          size={20}
+        />
+      </Pressable>
     </View>
   );
 }
+
+type ItemToDelete =
+  | { kind: "ingredient"; item: IngredientListItem }
+  | { kind: "packaging"; item: PackagingItem };
 
 export default function IngredientsScreen() {
   const sqlite = useSQLiteContext();
@@ -276,6 +312,9 @@ export default function IngredientsScreen() {
   const [search, setSearch] = useState("");
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [error, setError] = useState("");
+  const [deleteError, setDeleteError] = useState("");
+  const [itemToDelete, setItemToDelete] = useState<ItemToDelete | null>(null);
+  const [deletingItemId, setDeletingItemId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const loadLibrary = useCallback(async () => {
@@ -349,6 +388,46 @@ export default function IngredientsScreen() {
     }
   };
 
+  const confirmDeletion = useCallback(
+    (item: ItemToDelete) => {
+      if (deletingItemId === null) {
+        setItemToDelete(item);
+      }
+    },
+    [deletingItemId],
+  );
+
+  const removeItem = useCallback(async () => {
+    if (!itemToDelete || deletingItemId !== null) {
+      return;
+    }
+
+    setError("");
+    setDeleteError("");
+    setDeletingItemId(itemToDelete.item.id);
+    try {
+      if (itemToDelete.kind === "ingredient") {
+        await deleteIngredient(database, itemToDelete.item.id);
+      } else {
+        await deletePackagingItem(database, itemToDelete.item.id);
+      }
+      setItemToDelete(null);
+      await loadLibrary();
+    } catch (deleteFailure) {
+      console.error(`Unable to delete ${itemToDelete.kind}.`, deleteFailure);
+      setItemToDelete(null);
+      setDeleteError(
+        t(
+          itemToDelete.kind === "ingredient"
+            ? "ingredients.deleteError"
+            : "packaging.deleteError",
+        ),
+      );
+    } finally {
+      setDeletingItemId(null);
+    }
+  }, [database, deletingItemId, itemToDelete, loadLibrary, t]);
+
   const isIngredientsView = libraryView === "ingredients";
   const visibleCount = isIngredientsView
     ? ingredients.length
@@ -402,24 +481,26 @@ export default function IngredientsScreen() {
       ) : null}
 
       <View className="mt-2 gap-3 px-4">
-        {error ? (
+        {error || deleteError ? (
           <View className="rounded-2xl border border-line bg-badSoft p-3.5">
             <Text
               accessibilityRole="alert"
               className="font-inter text-[14px] leading-[20px] text-bad"
             >
-              {error}
+              {error || deleteError}
             </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("ingredients.retry")}
-              onPress={() => void loadLibrary()}
-              className="min-h-11 justify-center"
-            >
-              <Text className="font-inter-semibold text-[14px] text-brand">
-                {t("ingredients.retry")}
-              </Text>
-            </Pressable>
+            {error ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("ingredients.retry")}
+                onPress={() => void loadLibrary()}
+                className="min-h-11 justify-center"
+              >
+                <Text className="font-inter-semibold text-[14px] text-brand">
+                  {t("ingredients.retry")}
+                </Text>
+              </Pressable>
+            ) : null}
           </View>
         ) : null}
       </View>
@@ -574,6 +655,7 @@ export default function IngredientsScreen() {
               unitSystem={appSettings?.unitSystem ?? "metric"}
               onPress={() => void openIngredient(item)}
               onToggleFavourite={() => void toggleFavourite(item)}
+              onDelete={() => confirmDeletion({ kind: "ingredient", item })}
             />
           ) : (
             <PackagingLibraryRow
@@ -582,6 +664,7 @@ export default function IngredientsScreen() {
               locale={locale}
               onPress={() => void openPackaging(item)}
               onToggleFavourite={() => void togglePackagingFavourite(item)}
+              onDelete={() => confirmDeletion({ kind: "packaging", item })}
             />
           )
         }
@@ -666,6 +749,62 @@ export default function IngredientsScreen() {
         contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
         style={{ flex: 1, backgroundColor: Colors.light.background }}
       />
+      <Modal
+        visible={itemToDelete !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          if (deletingItemId === null) {
+            setItemToDelete(null);
+          }
+        }}
+      >
+        <View className="flex-1 items-center justify-center bg-black/40 px-6">
+          <View
+            accessibilityViewIsModal
+            className="w-full max-w-md gap-3 rounded-3xl border border-line bg-surface p-5"
+          >
+            <Text
+              accessibilityRole="header"
+              className="font-inter-bold text-lg text-ink"
+            >
+              {t("ingredients.deleteConfirmTitle")}
+            </Text>
+            <Text className="font-inter text-[14px] leading-5 text-muted">
+              {itemToDelete
+                ? t(
+                    itemToDelete.kind === "ingredient"
+                      ? "ingredients.deleteConfirmMessage"
+                      : "packaging.deleteConfirmMessage",
+                    { name: itemToDelete.item.name },
+                  )
+                : ""}
+            </Text>
+            <View className="mt-1 flex-row justify-end gap-3">
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setItemToDelete(null)}
+                disabled={deletingItemId !== null}
+                className="min-h-12 items-center justify-center rounded-xl px-4"
+              >
+                <Text className="font-inter-semibold text-[14px] text-muted">
+                  {t("recipes.cancelDelete")}
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => void removeItem()}
+                disabled={deletingItemId !== null}
+                className="min-h-12 items-center justify-center rounded-xl bg-bad px-5"
+              >
+                <Text className="font-inter-semibold text-[14px] text-white">
+                  {t("recipes.delete")}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }

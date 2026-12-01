@@ -57,7 +57,7 @@ import {
 import { PriceChangeImpactSheet } from "@features/impact/components/PriceChangeImpactSheet";
 import type { PriceChangeImpactReport } from "@features/impact/data/impactRepository";
 import { getPriceChangeImpact } from "@features/impact/data/impactRepository";
-import type { Ingredient } from "@features/ingredients/data/ingredientRepository";
+import type { Ingredient } from "@features/ingredients";
 import { PackagingPicker } from "@features/packaging/components/PackagingPicker";
 import { PackagingRow } from "@features/packaging/components/PackagingRow";
 import type {

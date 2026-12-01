@@ -5,6 +5,7 @@ export { PackagingRow } from './components/PackagingRow';
 export { ChannelChips } from './components/ChannelChips';
 export {
   getPackagingItem,
+  deletePackagingItem,
   listPackagingItems,
   markPackagingRecent,
   savePackagingItem,

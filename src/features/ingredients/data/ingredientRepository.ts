@@ -1,4 +1,4 @@
-import { asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 
 import type { AppDatabase } from '@core/db/client';
 import {
@@ -7,7 +7,12 @@ import {
   type ConversionUnit,
   type PurchaseUnit,
 } from '@core/costing/units';
-import { ingredientPriceHistory, ingredients, unitConversions } from '@core/db/schema';
+import {
+  ingredientPriceHistory,
+  ingredients,
+  recipeItems,
+  unitConversions,
+} from '@core/db/schema';
 
 export type Ingredient = typeof ingredients.$inferSelect;
 export type IngredientConversion = typeof unitConversions.$inferSelect;
@@ -192,6 +197,29 @@ export async function setIngredientFavourite(
   isFavourite: boolean,
 ) {
   await database.update(ingredients).set({ isFavourite }).where(eq(ingredients.id, id));
+}
+
+export async function deleteIngredient(database: AppDatabase, id: string) {
+  await database.transaction(async (transaction) => {
+    const [ingredient] = await transaction
+      .select({ id: ingredients.id })
+      .from(ingredients)
+      .where(eq(ingredients.id, id))
+      .limit(1);
+    if (!ingredient) {
+      throw new Error('Ingredient no longer exists.');
+    }
+
+    await transaction
+      .delete(recipeItems)
+      .where(
+        and(
+          eq(recipeItems.kind, 'ingredient'),
+          eq(recipeItems.referenceId, id),
+        ),
+      );
+    await transaction.delete(ingredients).where(eq(ingredients.id, id));
+  });
 }
 
 export async function markIngredientRecent(database: AppDatabase, id: string) {

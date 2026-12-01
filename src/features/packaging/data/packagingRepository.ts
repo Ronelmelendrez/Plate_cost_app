@@ -1,8 +1,12 @@
 import { Decimal } from 'decimal.js';
-import { asc, desc, eq } from 'drizzle-orm';
+import { asc, desc, eq, inArray } from 'drizzle-orm';
 
 import type { AppDatabase } from '@core/db/client';
-import { packagingItems } from '@core/db/schema';
+import {
+  packagingItems,
+  recipePackaging,
+  recipePackagingChannels,
+} from '@core/db/schema';
 
 import type { PackagingInput } from '../types';
 
@@ -89,6 +93,38 @@ export async function setPackagingFavourite(
   isFavourite: boolean,
 ) {
   await database.update(packagingItems).set({ isFavourite }).where(eq(packagingItems.id, id));
+}
+
+export async function deletePackagingItem(database: AppDatabase, id: string) {
+  await database.transaction(async (transaction) => {
+    const [item] = await transaction
+      .select({ id: packagingItems.id })
+      .from(packagingItems)
+      .where(eq(packagingItems.id, id))
+      .limit(1);
+    if (!item) {
+      throw new Error('Packaging item no longer exists.');
+    }
+
+    const packagingLines = await transaction
+      .select({ id: recipePackaging.id })
+      .from(recipePackaging)
+      .where(eq(recipePackaging.packagingId, id));
+    if (packagingLines.length > 0) {
+      await transaction
+        .delete(recipePackagingChannels)
+        .where(
+          inArray(
+            recipePackagingChannels.recipePackagingId,
+            packagingLines.map((line) => line.id),
+          ),
+        );
+    }
+    await transaction
+      .delete(recipePackaging)
+      .where(eq(recipePackaging.packagingId, id));
+    await transaction.delete(packagingItems).where(eq(packagingItems.id, id));
+  });
 }
 
 export async function markPackagingRecent(database: AppDatabase, id: string) {
