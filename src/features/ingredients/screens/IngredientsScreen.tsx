@@ -229,30 +229,58 @@ function PackagingLibraryRow({
           count: item.piecesPerPack,
         })}
         onPress={onPress}
-        className="min-h-14 flex-1 justify-center gap-1"
+        className="min-h-14 min-w-0 flex-1 flex-row items-center gap-3"
       >
-        <Text
-          numberOfLines={1}
-          className="font-inter-bold text-[16px] text-ink"
-        >
-          {item.name}
-        </Text>
-        <Text numberOfLines={1} className="font-inter text-[13px] text-muted">
-          {t("packaging.costPerPiece", {
-            cost: formatUnitCost(costPerPiece, currency, locale),
-          })}
-          {" · "}
-          {t("packaging.packSize", { count: item.piecesPerPack })}
-        </Text>
+        <View className="h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brandSoft">
+          <SymbolView
+            name={{
+              ios: "shippingbox.fill",
+              android: "inventory_2",
+              web: "inventory_2",
+            }}
+            tintColor={Colors.light.tint}
+            size={22}
+          />
+        </View>
+
+        <View className="min-w-0 flex-1 gap-1">
+          <Text
+            numberOfLines={1}
+            className="font-inter-bold text-[16px] leading-[20px] text-ink"
+          >
+            {item.name}
+          </Text>
+          <Text
+            numberOfLines={1}
+            className="font-inter text-[13px] leading-[18px] text-muted"
+          >
+            {t("packaging.costPerPiece", {
+              cost: formatUnitCost(costPerPiece, currency, locale),
+            })}
+            {" · "}
+            {t("packaging.packSize", { count: item.piecesPerPack })}
+          </Text>
+        </View>
+
+        <View className="shrink-0 items-end gap-0.5">
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.6}
+            className="font-inter-extrabold text-[15px] leading-[20px] text-ink"
+          >
+            {formatCurrency(packPrice, currency, locale)}
+          </Text>
+          <View className="rounded-full bg-brandSoft px-2 py-0.5">
+            <Text
+              numberOfLines={1}
+              className="font-inter-semibold text-[10px] text-brand"
+            >
+              {t("packaging.packPrice")}
+            </Text>
+          </View>
+        </View>
       </Pressable>
-      <View className="shrink-0 items-end">
-        <Text className="font-inter-extrabold text-[15px] text-ink">
-          {formatCurrency(packPrice, currency, locale)}
-        </Text>
-        <Text className="font-inter text-[11px] text-muted">
-          {t("packaging.packPrice")}
-        </Text>
-      </View>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={
@@ -722,6 +750,17 @@ export default function IngredientsScreen() {
             </View>
           ) : (
             <View className="items-center gap-2 px-6 py-10">
+              <View className="h-14 w-14 items-center justify-center rounded-full bg-brandSoft">
+                <SymbolView
+                  name={{
+                    ios: "shippingbox.fill",
+                    android: "inventory_2",
+                    web: "inventory_2",
+                  }}
+                  tintColor={Colors.light.tint}
+                  size={26}
+                />
+              </View>
               <Text className="mt-1 font-inter-bold text-[17px] text-ink">
                 {t("packaging.emptyTitle")}
               </Text>
