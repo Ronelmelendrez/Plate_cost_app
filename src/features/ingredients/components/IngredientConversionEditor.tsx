@@ -40,16 +40,20 @@ export function IngredientConversionEditor({
   };
 
   return (
-    <View className="gap-4">
+    <View className="gap-3">
       <View>
-        <Text className="text-base font-inter-semibold text-ink">
+        <Text className="font-inter-semibold text-[14px] text-ink">
           {t('ingredients.conversions')}
         </Text>
-        <Text className="mt-1 font-inter text-sm text-muted">{t('ingredients.conversionHelp')}</Text>
+        <Text className="mt-1 font-inter text-[12px] leading-[18px] text-muted">
+          {t('ingredients.conversionHelp')}
+        </Text>
       </View>
       {conversions.map((conversion, index) => (
-        <View className="gap-3 border-b border-line pb-4" key={`${index}-${conversion.fromUnit}`}>
-          <Text className="text-sm font-inter-semibold text-ink">
+        <View
+          className="gap-3 rounded-2xl border border-line bg-surface p-3"
+          key={`${index}-${conversion.fromUnit}`}>
+          <Text className="font-inter-semibold text-[13px] text-ink">
             {t('ingredients.conversionUnit')}
           </Text>
           <View className="flex-row flex-wrap gap-2">
@@ -60,14 +64,19 @@ export function IngredientConversionEditor({
                 accessibilityLabel={t('ingredients.selectConversionUnit', {
                   unit: t(`units.${unit}`),
                 })}
-                className={`min-h-12 min-w-12 items-center justify-center rounded-xl border px-3 ${
+                className={`min-h-11 items-center justify-center rounded-full border px-4 ${
                   conversion.fromUnit === unit
-                    ? 'border-ink bg-surface'
+                    ? 'border-brand bg-brand'
                     : 'border-line bg-surface'
                 }`}
                 key={unit}
                 onPress={() => updateConversion(index, { fromUnit: unit })}>
-                <Text className="font-inter text-base text-ink">{t(`units.${unit}`)}</Text>
+                <Text
+                  className={`font-inter-semibold text-[13px] ${
+                    conversion.fromUnit === unit ? 'text-white' : 'text-ink'
+                  }`}>
+                  {t(`units.${unit}`)}
+                </Text>
               </Pressable>
             ))}
           </View>
@@ -93,12 +102,14 @@ export function IngredientConversionEditor({
               accessibilityRole="button"
               accessibilityLabel={t('ingredients.deleteConversion')}
               onPress={() => onChange(conversions.filter((_, rowIndex) => rowIndex !== index))}
-              className="mb-1 min-h-12 min-w-12 items-center justify-center rounded-xl border border-line bg-surface">
-              <Text className="text-base font-inter-semibold text-ink">−</Text>
+              className="mb-1 min-h-12 min-w-12 items-center justify-center rounded-full border border-line bg-bg">
+              <Text className="font-inter-semibold text-base text-ink">−</Text>
             </Pressable>
           </View>
-          <Text className="text-sm font-inter-semibold text-ink">{t('ingredients.baseUnit')}</Text>
-          <View className="flex-row gap-2">
+          <Text className="font-inter-semibold text-[13px] text-ink">
+            {t('ingredients.baseUnit')}
+          </Text>
+          <View className="flex-row flex-wrap gap-2">
             {BASE_UNITS.map((unit) => (
               <Pressable
                 accessibilityRole="button"
@@ -106,21 +117,26 @@ export function IngredientConversionEditor({
                 accessibilityLabel={t('ingredients.selectBaseUnit', {
                   unit: t(`units.${unit}`),
                 })}
-                className={`min-h-12 min-w-12 items-center justify-center rounded-xl border px-3 ${
+                className={`min-h-11 items-center justify-center rounded-full border px-4 ${
                   conversion.baseUnit === unit
-                    ? 'border-ink bg-surface'
+                    ? 'border-brand bg-brand'
                     : 'border-line bg-surface'
                 }`}
                 key={unit}
                 onPress={() => updateConversion(index, { baseUnit: unit })}>
-                <Text className="font-inter text-base text-ink">{t(`units.${unit}`)}</Text>
+                <Text
+                  className={`font-inter-semibold text-[13px] ${
+                    conversion.baseUnit === unit ? 'text-white' : 'text-ink'
+                  }`}>
+                  {t(`units.${unit}`)}
+                </Text>
               </Pressable>
             ))}
           </View>
         </View>
       ))}
       {error ? (
-        <Text accessibilityRole="alert" className="font-inter text-sm text-bad">
+        <Text accessibilityRole="alert" className="rounded-xl bg-badSoft p-3 font-inter text-[13px] text-bad">
           {error}
         </Text>
       ) : null}
@@ -133,8 +149,10 @@ export function IngredientConversionEditor({
             { fromUnit: 'cup', baseQuantity: '', baseUnit: 'g' },
           ])
         }
-        className="min-h-12 items-center justify-center rounded-xl border border-line bg-surface px-4">
-        <Text className="text-base font-inter-semibold text-ink">{t('ingredients.addConversion')}</Text>
+        className="min-h-11 items-center justify-center rounded-full border border-line bg-brandSoft px-4">
+        <Text className="font-inter-semibold text-[13px] text-brand">
+          {t('ingredients.addConversion')}
+        </Text>
       </Pressable>
     </View>
   );

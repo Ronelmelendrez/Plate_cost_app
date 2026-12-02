@@ -420,96 +420,132 @@ export default function IngredientDetailScreen({ mode = 'edit' }: { mode?: 'crea
 
       <ScrollView
         className="flex-1 bg-bg"
-        contentContainerStyle={{ gap: 20, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24 }}
+        contentContainerStyle={{
+          gap: 14,
+          paddingHorizontal: 16,
+          paddingTop: 14,
+          paddingBottom: 28,
+        }}
         keyboardShouldPersistTaps="handled">
         {formError ? (
-          <Text accessibilityRole="alert" className="font-inter text-base text-bad">
-            {formError}
-          </Text>
+          <View className="rounded-2xl border border-line bg-badSoft p-3.5">
+            <Text accessibilityRole="alert" className="font-inter text-[14px] leading-[20px] text-bad">
+              {formError}
+            </Text>
+          </View>
         ) : null}
-        <TextField
-          label={t('ingredients.name')}
-          value={name}
-          onChangeText={(value) => {
-            setName(value);
-            setFormErrors((current) => ({ ...current, name: undefined }));
-          }}
-          error={formErrors.name}
-          accessibilityLabel={t('ingredients.name')}
-        />
-        <View className="gap-2">
-          <Text className="text-sm font-inter-semibold text-ink">{t('ingredients.buyBy')}</Text>
-          <View className="flex-row flex-wrap gap-2">
-            {PURCHASE_UNITS.map((unit) => (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ selected: purchaseUnit === unit }}
-                accessibilityLabel={t('ingredients.selectPurchaseUnit', {
-                  unit: t(`units.${unit}`),
+        <View className="gap-3 rounded-3xl border border-line bg-surface p-4 shadow-sm">
+          <View className="gap-1">
+            <Text className="font-inter-bold text-lg text-ink">
+              {t('ingredients.purchaseDetails')}
+            </Text>
+            <Text className="font-inter text-[13px] leading-[18px] text-muted">
+              {t('ingredients.purchaseDetailsHint')}
+            </Text>
+          </View>
+
+          <View className="gap-4 rounded-2xl border border-line bg-bg p-3">
+            <TextField
+              label={t('ingredients.name')}
+              value={name}
+              onChangeText={(value) => {
+                setName(value);
+                setFormErrors((current) => ({ ...current, name: undefined }));
+              }}
+              error={formErrors.name}
+              accessibilityLabel={t('ingredients.name')}
+            />
+            <View className="gap-2">
+              <Text className="font-inter-semibold text-[13px] text-ink">
+                {t('ingredients.buyBy')}
+              </Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerClassName="gap-2">
+                {PURCHASE_UNITS.map((unit) => {
+                  const selected = purchaseUnit === unit;
+                  return (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      accessibilityLabel={t('ingredients.selectPurchaseUnit', {
+                        unit: t(`units.${unit}`),
+                      })}
+                      className={`min-h-11 items-center justify-center rounded-full border px-4 ${
+                        selected ? 'border-brand bg-brand' : 'border-line bg-surface'
+                      }`}
+                      key={unit}
+                      onPress={() => setPurchaseUnit(unit)}>
+                      <Text
+                        className={`font-inter-semibold text-[13px] ${
+                          selected ? 'text-white' : 'text-ink'
+                        }`}>
+                        {t(`units.${unit}`)}
+                      </Text>
+                    </Pressable>
+                  );
                 })}
-                className={`min-h-12 min-w-12 items-center justify-center rounded-xl border px-3 ${
-                  purchaseUnit === unit
-                    ? 'border-ink bg-surface'
-                    : 'border-line bg-surface'
-                }`}
-                key={unit}
-                onPress={() => setPurchaseUnit(unit)}>
-                <Text className="font-inter text-base text-ink">{t(`units.${unit}`)}</Text>
-              </Pressable>
-            ))}
+              </ScrollView>
+            </View>
+            <TextField
+              label={t('ingredients.quantityBought')}
+              value={purchaseQuantity}
+              onChangeText={setFieldValue('quantity', setPurchaseQuantity)}
+              onBlur={() => setPurchaseQuantity(formatDecimalInput(purchaseQuantity, locale))}
+              keyboardType="decimal-pad"
+              suffix={t(`units.${purchaseUnit}`)}
+              error={formErrors.quantity}
+            />
+            <TextField
+              label={t('ingredients.pricePaid')}
+              value={price}
+              onChangeText={setFieldValue('price', setPrice)}
+              onBlur={() => setPrice(formatDecimalInput(price, locale))}
+              keyboardType="decimal-pad"
+              prefix={priceAffixes.prefix}
+              suffix={priceAffixes.suffix}
+              error={formErrors.price}
+            />
+            <TextField
+              label={t('ingredients.usableYield')}
+              value={usableYieldPct}
+              onChangeText={setFieldValue('usableYield', setUsableYieldPct)}
+              onBlur={() => setUsableYieldPct(formatDecimalInput(usableYieldPct, locale))}
+              keyboardType="decimal-pad"
+              suffix="%"
+              helperText={t('ingredients.usableYieldHelp')}
+              error={formErrors.usableYield}
+            />
           </View>
         </View>
-        <TextField
-          label={t('ingredients.quantityBought')}
-          value={purchaseQuantity}
-          onChangeText={setFieldValue('quantity', setPurchaseQuantity)}
-          onBlur={() => setPurchaseQuantity(formatDecimalInput(purchaseQuantity, locale))}
-          keyboardType="decimal-pad"
-          suffix={t(`units.${purchaseUnit}`)}
-          error={formErrors.quantity}
-        />
-        <TextField
-          label={t('ingredients.pricePaid')}
-          value={price}
-          onChangeText={setFieldValue('price', setPrice)}
-          onBlur={() => setPrice(formatDecimalInput(price, locale))}
-          keyboardType="decimal-pad"
-          prefix={priceAffixes.prefix}
-          suffix={priceAffixes.suffix}
-          error={formErrors.price}
-        />
-        <TextField
-          label={t('ingredients.usableYield')}
-          value={usableYieldPct}
-          onChangeText={setFieldValue('usableYield', setUsableYieldPct)}
-          onBlur={() => setUsableYieldPct(formatDecimalInput(usableYieldPct, locale))}
-          keyboardType="decimal-pad"
-          suffix="%"
-          helperText={t('ingredients.usableYieldHelp')}
-          error={formErrors.usableYield}
-        />
 
         {liveUnitCost && liveBaseUnit && friendlyRate ? (
-          <View className="rounded-xl border border-line bg-surface px-4 py-3">
-            <Text className="text-base font-inter-semibold text-ink">
-              {t('ingredients.costPerUsableUnit', {
-                cost: formatUnitCost(liveUnitCost, currency, locale),
-                unit: t(`units.${liveBaseUnit}`),
-              })}
+          <View className="gap-3 rounded-3xl border border-line bg-surface p-4 shadow-sm">
+            <Text className="font-inter-bold text-lg text-ink">
+              {t('ingredients.unitCostSummary')}
             </Text>
-            <Text className="mt-1 font-inter text-sm text-muted">
-              {t('ingredients.costPerFriendlyUnit', {
-                cost: formatUnitCost(friendlyRate.cost, currency, locale),
-                unit: t(`units.${friendlyRate.unit}`),
-              })}
-            </Text>
-            <Text className="mt-1 font-inter text-xs leading-4 text-muted">
+            <View className="gap-1 rounded-2xl bg-brandSoft p-3">
+              <Text className="font-inter-extrabold text-[18px] leading-[24px] text-brand">
+                {t('ingredients.costPerUsableUnit', {
+                  cost: formatUnitCost(liveUnitCost, currency, locale),
+                  unit: t(`units.${liveBaseUnit}`),
+                })}
+              </Text>
+              <Text className="font-inter text-[13px] leading-[18px] text-ink">
+                {t('ingredients.costPerFriendlyUnit', {
+                  cost: formatUnitCost(friendlyRate.cost, currency, locale),
+                  unit: t(`units.${friendlyRate.unit}`),
+                })}
+              </Text>
+            </View>
+            <Text className="font-inter text-[12px] leading-[18px] text-muted">
               {t('ingredients.unitCostPrecisionHelp')}
             </Text>
           </View>
         ) : null}
 
-        <View className="border-t border-line pt-2">
+        <View className="rounded-3xl border border-line bg-surface px-4 py-2 shadow-sm">
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ expanded: isMoreOptionsOpen }}
@@ -521,8 +557,15 @@ export default function IngredientDetailScreen({ mode = 'edit' }: { mode?: 'crea
                 void loadPriceHistory();
               }
             }}
-            className="min-h-12 flex-row items-center justify-between">
-            <Text className="text-base font-inter-semibold text-ink">{t('ingredients.moreOptions')}</Text>
+            className="min-h-12 flex-row items-center justify-between gap-3">
+            <View className="min-w-0 flex-1 gap-0.5">
+              <Text className="font-inter-bold text-lg text-ink">
+                {t('ingredients.moreOptions')}
+              </Text>
+              <Text className="font-inter text-[12px] text-muted">
+                {t('ingredients.moreOptionsHint')}
+              </Text>
+            </View>
             <SymbolView
               name={
                 isMoreOptionsOpen
@@ -534,19 +577,21 @@ export default function IngredientDetailScreen({ mode = 'edit' }: { mode?: 'crea
             />
           </Pressable>
           {isMoreOptionsOpen ? (
-            <View className="gap-5 pb-2 pt-3">
-              <IngredientConversionEditor
-                conversions={conversions}
-                locale={locale}
-                onChange={(updatedConversions) => {
-                  setConversions(updatedConversions);
-                  setFormErrors((current) => ({ ...current, conversions: undefined }));
-                }}
-                error={formErrors.conversions}
-              />
+            <View className="gap-3 pb-2 pt-3">
+              <View className="rounded-2xl border border-line bg-bg p-3">
+                <IngredientConversionEditor
+                  conversions={conversions}
+                  locale={locale}
+                  onChange={(updatedConversions) => {
+                    setConversions(updatedConversions);
+                    setFormErrors((current) => ({ ...current, conversions: undefined }));
+                  }}
+                  error={formErrors.conversions}
+                />
+              </View>
               {!isCreate ? (
-                <View className="gap-2">
-                  <Text className="text-base font-inter-semibold text-ink">
+                <View className="gap-3 rounded-2xl border border-line bg-bg p-3">
+                  <Text className="font-inter-semibold text-[14px] text-ink">
                     {t('ingredients.priceHistory')}
                   </Text>
                   {historyError ? (
@@ -554,8 +599,8 @@ export default function IngredientDetailScreen({ mode = 'edit' }: { mode?: 'crea
                       accessibilityRole="button"
                       accessibilityLabel={t('ingredients.retry')}
                       onPress={() => void loadPriceHistory()}
-                      className="min-h-12 justify-center">
-                      <Text accessibilityRole="alert" className="font-inter text-sm text-bad">
+                      className="min-h-12 justify-center rounded-xl bg-badSoft px-3">
+                      <Text accessibilityRole="alert" className="font-inter text-[13px] leading-[18px] text-bad">
                         {t('ingredients.historyRetry')}
                       </Text>
                     </Pressable>
