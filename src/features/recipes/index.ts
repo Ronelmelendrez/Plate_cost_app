@@ -5,4 +5,4 @@ export {
   getRecipeEditorData,
   getRecipeWorkspace,
   saveRecipeChannelPrice,
-} from './data/recipeRepository';
+} from './data';

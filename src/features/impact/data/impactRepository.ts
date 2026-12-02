@@ -4,7 +4,7 @@ import { calculateChannelPricing } from '@core/costing/channelPricing';
 import { calculateRecipeCost, type RecipeCostInput } from '@core/costing/costEngine';
 import { currencyFractionDigits } from '@core/costing/money';
 import type { AppDatabase } from '@core/db/client';
-import { getRecipeWorkspace } from '@features/recipes';
+import { getRecipeWorkspace } from '@features/recipes/data';
 import type { PriceImpactSource } from '../domain/impactSource';
 
 export type { PriceImpactSource } from '../domain/impactSource';
