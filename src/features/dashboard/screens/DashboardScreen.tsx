@@ -35,8 +35,67 @@ import {
 import { getRecipeWorkspace } from "@features/recipes";
 import { saveTargetMargin, type AppSettings } from "@features/settings";
 import { Colors, HERO_BOTTOM, HERO_TOP } from "@shared/theme";
+import { SkeletonBlock } from "@shared/ui";
 
 type RecipeWorkspace = Awaited<ReturnType<typeof getRecipeWorkspace>>;
+
+function DashboardLoadingSkeleton({
+  label,
+  variant,
+}: {
+  label: string;
+  variant: "dishes" | "monthly";
+}) {
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      className={`gap-3 px-4 pt-4 ${variant === "monthly" ? "flex-1 bg-bg" : ""}`}
+    >
+      {variant === "monthly" ? (
+        <View className="gap-4 rounded-3xl border border-line bg-surface p-4 shadow-sm">
+          <View className="gap-2">
+            <SkeletonBlock className="h-5 w-2/3 rounded-full" />
+            <SkeletonBlock className="h-3 w-1/2 rounded-full" />
+          </View>
+          <SkeletonBlock className="h-28 w-full rounded-2xl" />
+          <View className="flex-row gap-3">
+            {[0, 1, 2].map((item) => (
+              <View key={item} className="flex-1 gap-2">
+                <SkeletonBlock className="h-3 w-2/3 rounded-full" />
+                <SkeletonBlock className="h-4 w-full rounded-full" />
+              </View>
+            ))}
+          </View>
+        </View>
+      ) : (
+        [0, 1, 2].map((item) => (
+          <View
+            key={item}
+            className="gap-3 rounded-3xl border border-line bg-surface p-4 shadow-sm"
+          >
+            <View className="flex-row items-start justify-between gap-3">
+              <View className="flex-1 gap-2">
+                <SkeletonBlock className="h-4 w-2/3 rounded-full" />
+                <SkeletonBlock className="h-3 w-1/3 rounded-full" />
+              </View>
+              <SkeletonBlock className="h-12 w-16 rounded-2xl" />
+            </View>
+            <View className="flex-row gap-3 rounded-2xl border border-line bg-bg p-3">
+              {[0, 1, 2].map((column) => (
+                <View key={column} className="flex-1 gap-2">
+                  <SkeletonBlock className="h-3 w-2/3 rounded-full" />
+                  <SkeletonBlock className="h-4 w-full rounded-full" />
+                </View>
+              ))}
+            </View>
+          </View>
+        ))
+      )}
+    </View>
+  );
+}
 
 export default function DashboardScreen() {
   const sqlite = useSQLiteContext();
@@ -582,11 +641,10 @@ export default function DashboardScreen() {
       {view === "monthly" && workspace ? (
         <MonthlyBreakEvenPanel workspace={workspace} />
       ) : view === "monthly" && isLoading ? (
-        <View className="flex-1 items-center justify-center bg-bg">
-          <Text className="font-inter text-sm text-muted">
-            {t("dashboard.loading")}
-          </Text>
-        </View>
+        <DashboardLoadingSkeleton
+          label={t("dashboard.loading")}
+          variant="monthly"
+        />
       ) : view === "monthly" ? (
         <View className="flex-1 items-center justify-center bg-bg px-6">
           <Text
@@ -629,9 +687,10 @@ export default function DashboardScreen() {
           )}
           ListEmptyComponent={
             isLoading ? (
-              <Text className="py-8 text-center font-inter text-[15px] text-muted">
-                {t("dashboard.loading")}
-              </Text>
+              <DashboardLoadingSkeleton
+                label={t("dashboard.loading")}
+                variant="dishes"
+              />
             ) : !workspace ? null : dishCount === 0 ? (
               <View className="items-center gap-2 px-6 py-10">
                 <View className="h-14 w-14 items-center justify-center rounded-full bg-brandSoft">

@@ -30,6 +30,7 @@ import {
 import { removeStoredRecipeImage } from "../data/recipeImages";
 import { getAppSettings, type AppSettings } from "@features/settings";
 import { Colors, HERO_BOTTOM, HERO_GRADIENT, HERO_TOP } from "@shared/theme";
+import { SkeletonBlock } from "@shared/ui";
 
 type RecipeTypeFilter = "dish" | "sub-recipe";
 const DELETE_SWIPE_THRESHOLD = 72;
@@ -37,6 +38,37 @@ const DELETE_SWIPE_THRESHOLD = 72;
 const localeInfo = getLocales()[0];
 const deviceLocale = localeInfo?.languageTag ?? "en-US";
 const deviceCurrency = localeInfo?.currencyCode ?? "USD";
+
+function RecipesLoadingSkeleton() {
+  const { t } = useTranslation();
+
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={t("recipes.loading")}
+      className="flex-row flex-wrap px-2 pt-4"
+    >
+      {[0, 1, 2, 3].map((item) => (
+        <View key={item} className="w-1/2 px-2 pb-4">
+          <View className="overflow-hidden rounded-3xl border border-line bg-surface shadow-sm">
+            <SkeletonBlock className="w-full" style={{ aspectRatio: 1 }} />
+            <View className="h-32 justify-between gap-3 p-3">
+              <View className="gap-2">
+                <SkeletonBlock className="h-4 w-3/4 rounded-full" />
+                <SkeletonBlock className="h-3 w-1/2 rounded-full" />
+              </View>
+              <View className="flex-row items-center justify-between border-t border-line pt-3">
+                <SkeletonBlock className="h-3 w-1/3 rounded-full" />
+                <SkeletonBlock className="h-4 w-1/4 rounded-full" />
+              </View>
+            </View>
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
 
 function RecipeCard({
   summary,
@@ -560,9 +592,7 @@ export default function RecipesScreen() {
         ListHeaderComponent={listHeader}
         ListEmptyComponent={
           isLoading ? (
-            <Text className="py-8 text-center font-inter text-[15px] text-muted">
-              {t("recipes.loading")}
-            </Text>
+            <RecipesLoadingSkeleton />
           ) : !query.trim() ? (
             <View className="items-center gap-2 px-6 py-10">
               <View className="h-14 w-14 items-center justify-center rounded-full bg-brandSoft">

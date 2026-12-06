@@ -38,10 +38,41 @@ import {
 } from "@features/packaging";
 import { getAppSettings, type AppSettings } from "@features/settings";
 import { Colors, HERO_BOTTOM, HERO_GRADIENT, HERO_TOP } from "@shared/theme";
+import { SkeletonBlock } from "@shared/ui";
 
 const localeInfo = getLocales()[0];
 const deviceLocale = localeInfo?.languageTag ?? "en-US";
 const deviceCurrency = localeInfo?.currencyCode ?? "USD";
+
+function IngredientsLoadingSkeleton({ label }: { label: string }) {
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      className="px-4 pt-4"
+    >
+      {[0, 1, 2, 3].map((item) => (
+        <View
+          key={item}
+          className="mb-3 flex-row items-center gap-3 rounded-3xl border border-line bg-surface p-3 shadow-sm"
+        >
+          <SkeletonBlock className="h-12 w-12 shrink-0 rounded-2xl" />
+          <View className="min-w-0 flex-1 gap-2">
+            <SkeletonBlock className="h-4 w-3/4 rounded-full" />
+            <SkeletonBlock className="h-3 w-1/2 rounded-full" />
+            <SkeletonBlock className="h-3 w-2/3 rounded-full" />
+          </View>
+          <View className="items-end gap-2">
+            <SkeletonBlock className="h-4 w-12 rounded-full" />
+            <SkeletonBlock className="h-3 w-10 rounded-full" />
+          </View>
+          <SkeletonBlock className="h-11 w-11 shrink-0 rounded-full" />
+        </View>
+      ))}
+    </View>
+  );
+}
 
 function IngredientRow({
   ingredient,
@@ -699,9 +730,7 @@ export default function IngredientsScreen() {
         ListHeaderComponent={listHeader}
         ListEmptyComponent={
           isLoading ? (
-            <Text className="py-8 text-center font-inter text-[15px] text-muted">
-              {t("ingredients.loading")}
-            </Text>
+            <IngredientsLoadingSkeleton label={t("ingredients.loading")} />
           ) : search.trim() ? (
             <View className="items-center gap-2 px-4 py-8">
               <Text className="text-center font-inter text-[14px] text-muted">

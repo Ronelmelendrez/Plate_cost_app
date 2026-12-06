@@ -28,7 +28,7 @@ import {
   type SalesChannelDraft,
 } from '../data/settingsRepository';
 import { ChannelSettingsRow } from '../components/ChannelSettingsRow';
-import { Button, TextField } from '@shared/ui';
+import { Button, SkeletonBlock, TextField } from '@shared/ui';
 import { HERO_GRADIENT, HERO_TOP } from '@shared/theme';
 
 function SectionCard({
@@ -75,6 +75,86 @@ function SectionCard({
       )}
       {children}
     </View>
+  );
+}
+
+function SettingsLoadingSkeleton({
+  label,
+  bottomInset,
+}: {
+  label: string;
+  bottomInset: number;
+}) {
+  return (
+    <>
+      <ScrollView
+        className="flex-1 bg-bg"
+        contentContainerStyle={{
+          gap: 16,
+          paddingHorizontal: 16,
+          paddingTop: 16,
+          paddingBottom: 24,
+        }}>
+        <View
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel={label}
+          className="gap-4">
+          {[0, 1, 2, 3, 4, 5].map((card) => (
+            <View
+              key={card}
+              className="gap-4 rounded-3xl border border-line bg-surface p-4 shadow-sm">
+              <View className="flex-row items-center justify-between gap-3">
+                <SkeletonBlock className="h-5 w-1/3 rounded-full" />
+                {card > 1 ? (
+                  <SkeletonBlock className="h-3 w-12 rounded-full" />
+                ) : null}
+              </View>
+              {card === 2 || card === 3 ? null : card === 4 ? (
+                <>
+                  {[0, 1].map((row) => (
+                    <View
+                      key={row}
+                      className="min-h-12 flex-row items-center justify-between gap-3 rounded-2xl border border-line bg-bg px-3">
+                      <SkeletonBlock className="h-4 w-1/2 rounded-full" />
+                      <SkeletonBlock className="h-3 w-1/5 rounded-full" />
+                    </View>
+                  ))}
+                  <SkeletonBlock className="h-12 w-full rounded-2xl" />
+                </>
+              ) : card === 5 ? (
+                [0, 1].map((row) => (
+                  <SkeletonBlock
+                    key={row}
+                    className="h-12 w-full rounded-2xl"
+                  />
+                ))
+              ) : (
+                <>
+                  {[0, 1].slice(0, card === 0 ? 2 : 1).map((field) => (
+                    <View key={field} className="gap-2">
+                      <SkeletonBlock className="h-3 w-1/4 rounded-full" />
+                      <SkeletonBlock className="h-12 w-full rounded-2xl" />
+                    </View>
+                  ))}
+                  {card === 1 ? (
+                    <View className="flex-row gap-2">
+                      <SkeletonBlock className="h-12 flex-1 rounded-2xl" />
+                      <SkeletonBlock className="h-12 flex-1 rounded-2xl" />
+                    </View>
+                  ) : null}
+                </>
+              )}
+            </View>
+          ))}
+        </View>
+      </ScrollView>
+      <View
+        className="border-t border-line bg-bg px-4 pt-3"
+        style={{ paddingBottom: Math.max(12, bottomInset) }}>
+        <SkeletonBlock className="h-14 w-full rounded-2xl" />
+      </View>
+    </>
   );
 }
 
@@ -280,11 +360,10 @@ export default function SettingsScreen() {
     return (
       <SafeAreaView edges={['top']} className="flex-1" style={{ backgroundColor: HERO_TOP }}>
         {hero}
-        <View className="flex-1 bg-bg">
-          <Text className="px-4 py-6 text-center font-inter text-[15px] text-muted">
-            {t('settings.loading')}
-          </Text>
-        </View>
+        <SettingsLoadingSkeleton
+          label={t('settings.loading')}
+          bottomInset={insets.bottom}
+        />
       </SafeAreaView>
     );
   }
