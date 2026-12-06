@@ -7,10 +7,14 @@ import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { Inter_800ExtraBold } from '@expo-google-fonts/inter/800ExtraBold';
 import { useFonts } from 'expo-font';
 import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import type { SQLiteDatabase } from 'expo-sqlite';
 import { SQLiteProvider } from 'expo-sqlite';
+import { useCallback, useState } from 'react';
+import { View } from 'react-native';
 import 'react-native-reanimated';
 
 import '@shared/i18n';
+import { AppSplashScreen } from '@shared/ui';
 import { migrateDbIfNeeded } from '@core/db/migrations';
 
 export {
@@ -19,21 +23,35 @@ export {
 } from 'expo-router';
 
 export default function RootLayout() {
-  // The dashboard uses Inter for its premium look; it falls back to the
-  // system font for the first frames while the faces are being loaded.
-  useFonts({
+  const [fontsLoaded, fontsError] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
     Inter_700Bold,
     Inter_800ExtraBold,
   });
+  const [dbReady, setDbReady] = useState(false);
+
+  // Must keep a stable identity: SQLiteProvider re-runs (and tears down) its
+  // init effect whenever the onInit reference changes.
+  const handleDatabaseInit = useCallback(async (db: SQLiteDatabase) => {
+    await migrateDbIfNeeded(db);
+    setDbReady(true);
+  }, []);
+
+  // A font loading error must not strand the app behind the splash screen.
+  const isReady = (fontsLoaded || fontsError != null) && dbReady;
 
   return (
-    <SQLiteProvider databaseName="platecost.db" onInit={migrateDbIfNeeded}>
-      <ThemeProvider value={DefaultTheme}>
-        <Stack screenOptions={{ headerShown: false }} />
-      </ThemeProvider>
-    </SQLiteProvider>
+    <View style={{ flex: 1 }}>
+      <SQLiteProvider databaseName="platecost.db" onInit={handleDatabaseInit}>
+        <ThemeProvider value={DefaultTheme}>
+          <Stack screenOptions={{ headerShown: false }} />
+        </ThemeProvider>
+      </SQLiteProvider>
+      {/* Expo Go cannot render the native splash screen, so show a matching
+          in-app one until fonts and the database are ready. */}
+      <AppSplashScreen visible={!isReady} />
+    </View>
   );
 }
