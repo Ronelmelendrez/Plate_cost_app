@@ -1,5 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 
+import { invalidateDatabaseCache } from '@core/cache/databaseRevision';
 import type { AppDatabase } from '@core/db/client';
 import { globalSettings, salesPlan } from '@core/db/schema';
 
@@ -72,4 +73,5 @@ export async function saveMonthlySettings(
   if (!updated) {
     throw new Error('Monthly settings could not be saved.');
   }
+  invalidateDatabaseCache(database);
 }

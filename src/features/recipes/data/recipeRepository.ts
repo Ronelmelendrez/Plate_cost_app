@@ -11,6 +11,10 @@ import {
   type RecipeCostLine,
 } from '@core/costing/costEngine';
 import { detectCycle, type RecipeEdge } from '@core/costing/cycleCheck';
+import {
+  createDatabaseRevisionCache,
+  invalidateDatabaseCache,
+} from '@core/cache/databaseRevision';
 import type { AppDatabase } from '@core/db/client';
 import {
   globalSettings,
@@ -356,7 +360,7 @@ export async function getRecipeEditorData(database: AppDatabase, id: string, fra
   };
 }
 
-export async function getRecipeWorkspace(database: AppDatabase) {
+async function loadRecipeWorkspace(database: AppDatabase) {
   const context = await loadCostingContext(database);
   return {
     ingredients: context.ingredients,
@@ -373,9 +377,17 @@ export async function getRecipeWorkspace(database: AppDatabase) {
   };
 }
 
+type RecipeWorkspace = Awaited<ReturnType<typeof loadRecipeWorkspace>>;
+
+const recipeWorkspaceCache = createDatabaseRevisionCache<RecipeWorkspace>();
+
+export function getRecipeWorkspace(database: AppDatabase) {
+  return recipeWorkspaceCache.get(database, () => loadRecipeWorkspace(database));
+}
+
 export async function saveRecipe(database: AppDatabase, input: RecipeInput) {
   const now = new Date().toISOString();
-  return database.transaction(async (transaction) => {
+  const recipeId = await database.transaction(async (transaction) => {
     const existing = await transaction.select().from(recipes);
     const existingItems = await transaction.select().from(recipeItems);
     const availableIngredients = new Set(
@@ -604,10 +616,12 @@ export async function saveRecipe(database: AppDatabase, input: RecipeInput) {
 
     return storedRecipeId;
   });
+  invalidateDatabaseCache(database);
+  return recipeId;
 }
 
 export async function deleteRecipe(database: AppDatabase, recipeId: string) {
-  return database.transaction(async (transaction) => {
+  const imageUri = await database.transaction(async (transaction) => {
     const [recipe] = await transaction
       .select({ id: recipes.id, imageUri: recipes.imageUri })
       .from(recipes)
@@ -657,6 +671,8 @@ export async function deleteRecipe(database: AppDatabase, recipeId: string) {
 
     return recipe.imageUri;
   });
+  invalidateDatabaseCache(database);
+  return imageUri;
 }
 
 export async function saveRecipeChannelPrice(
@@ -721,6 +737,7 @@ export async function saveRecipeChannelPrice(
         .where(eq(recipes.id, recipeId));
     }
   });
+  invalidateDatabaseCache(database);
 }
 
 export async function getRecipeItems(database: AppDatabase, id: string) {

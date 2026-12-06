@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 
+import { invalidateDatabaseCache } from '@core/cache/databaseRevision';
 import type { AppDatabase } from '@core/db/client';
 import {
   quantityInBaseUnits,
@@ -109,7 +110,7 @@ export async function saveIngredient(database: AppDatabase, input: IngredientInp
     usableYieldPct: input.usableYieldPct,
     recordedAt: now,
   };
-  return database.transaction(async (transaction) => {
+  const ingredientId = await database.transaction(async (transaction) => {
     let ingredientId: string;
     const updatedValues = {
       name: input.name,
@@ -189,6 +190,8 @@ export async function saveIngredient(database: AppDatabase, input: IngredientInp
 
     return ingredientId;
   });
+  invalidateDatabaseCache(database);
+  return ingredientId;
 }
 
 export async function setIngredientFavourite(
@@ -197,6 +200,7 @@ export async function setIngredientFavourite(
   isFavourite: boolean,
 ) {
   await database.update(ingredients).set({ isFavourite }).where(eq(ingredients.id, id));
+  invalidateDatabaseCache(database);
 }
 
 export async function deleteIngredient(database: AppDatabase, id: string) {
@@ -220,6 +224,7 @@ export async function deleteIngredient(database: AppDatabase, id: string) {
       );
     await transaction.delete(ingredients).where(eq(ingredients.id, id));
   });
+  invalidateDatabaseCache(database);
 }
 
 export async function markIngredientRecent(database: AppDatabase, id: string) {
@@ -227,5 +232,6 @@ export async function markIngredientRecent(database: AppDatabase, id: string) {
     .update(ingredients)
     .set({ lastUsedAt: new Date().toISOString() })
     .where(eq(ingredients.id, id));
+  invalidateDatabaseCache(database);
 }
 

@@ -1,6 +1,7 @@
 import { Decimal } from 'decimal.js';
 import { eq } from 'drizzle-orm';
 
+import { invalidateDatabaseCache } from '@core/cache/databaseRevision';
 import type { AppDatabase } from '@core/db/client';
 import { quantityInBaseUnits } from '@core/costing/units';
 import {
@@ -43,7 +44,7 @@ async function ensureChannels(
   database: AppDatabase,
   channelTemplates: StarterChannelTemplate[],
 ) {
-  await database.transaction(async (transaction) => {
+  const addedChannels = await database.transaction(async (transaction) => {
     const existingChannels = await transaction.select({ id: channels.id }).from(channels);
     const existingIds = new Set(existingChannels.map((channel) => channel.id));
     const missingChannels = channelTemplates
@@ -59,7 +60,11 @@ async function ensureChannels(
     if (missingChannels.length > 0) {
       await transaction.insert(channels).values(missingChannels).onConflictDoNothing();
     }
+    return missingChannels.length > 0;
   });
+  if (addedChannels) {
+    invalidateDatabaseCache(database);
+  }
 }
 
 export async function isOnboardingCompleted(database: AppDatabase) {
@@ -83,6 +88,7 @@ export async function completeOnboarding(database: AppDatabase) {
   if (!updated) {
     throw new Error('Onboarding completion could not be saved.');
   }
+  invalidateDatabaseCache(database);
 }
 
 export async function ensureStarterChannels(
@@ -111,7 +117,7 @@ export async function saveOnboardingDish(
   }
   await ensureChannels(database, channelTemplates);
   const now = new Date().toISOString();
-  return database.transaction(async (transaction) => {
+  const recipeId = await database.transaction(async (transaction) => {
     const [defaultChannel] = await transaction
       .select({ id: channels.id })
       .from(channels)
@@ -206,4 +212,6 @@ export async function saveOnboardingDish(
 
     return createdRecipe.id;
   });
+  invalidateDatabaseCache(database);
+  return recipeId;
 }

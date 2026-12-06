@@ -4,6 +4,7 @@ import { asc, desc, eq } from 'drizzle-orm';
 
 import { parseDecimal } from '@core/costing/money';
 import { getRegionalMeasurementDefaults } from '@core/costing/regionalDefaults';
+import { invalidateDatabaseCache } from '@core/cache/databaseRevision';
 import {
   getAvailableRoundingRules,
   getDefaultRoundingRule,
@@ -211,6 +212,7 @@ export async function saveSettings(
       }
     }
   });
+  invalidateDatabaseCache(database);
 }
 
 export async function saveTargetMargin(database: AppDatabase, targetMarginPct: number) {
@@ -234,4 +236,5 @@ export async function saveTargetMargin(database: AppDatabase, targetMarginPct: n
       .set({ targetMarginPct: targetMargin.toString(), isInitialized: true })
       .where(eq(globalSettings.id, 1));
   });
+  invalidateDatabaseCache(database);
 }

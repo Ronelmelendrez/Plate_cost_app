@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
 
+import { invalidateDatabaseCache } from '@core/cache/databaseRevision';
 import type { AppDatabase } from '@core/db/client';
 import {
   channels,
@@ -88,7 +89,7 @@ export async function mergeBackup(
   database: AppDatabase,
   backup: BackupV2,
 ): Promise<BackupMergeResult> {
-  return database.transaction(async (transaction) => {
+  const result = await database.transaction(async (transaction) => {
     const insertedIngredients = backup.tables.ingredients.length
       ? await transaction
           .insert(ingredients)
@@ -247,6 +248,10 @@ export async function mergeBackup(
         insertedSalesPlan.length,
     };
   });
+  if (result.addedCount > 0) {
+    invalidateDatabaseCache(database);
+  }
+  return result;
 }
 
 export async function recordBackupExport(database: AppDatabase) {
@@ -259,6 +264,7 @@ export async function recordBackupExport(database: AppDatabase) {
   if (!updatedSettings) {
     throw new Error('Backup time could not be saved because global settings are missing.');
   }
+  invalidateDatabaseCache(database);
   return lastBackupAt;
 }
 
@@ -274,5 +280,6 @@ export async function snoozeBackupReminder(database: AppDatabase) {
   if (!updatedSettings) {
     throw new Error('Backup reminder could not be snoozed because global settings are missing.');
   }
+  invalidateDatabaseCache(database);
   return backupReminderSnoozedUntil;
 }

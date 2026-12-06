@@ -1,6 +1,7 @@
 import { Decimal } from 'decimal.js';
 import { asc, desc, eq, inArray } from 'drizzle-orm';
 
+import { invalidateDatabaseCache } from '@core/cache/databaseRevision';
 import type { AppDatabase } from '@core/db/client';
 import {
   packagingItems,
@@ -71,6 +72,7 @@ export async function savePackagingItem(database: AppDatabase, input: PackagingI
       existing.piecesPerPack,
     );
     const nextCostPerPiece = new Decimal(input.packPriceMinor).div(input.piecesPerPack);
+    invalidateDatabaseCache(database);
     return { id: input.id, priceChanged: !previousCostPerPiece.eq(nextCostPerPiece) };
   }
 
@@ -84,6 +86,7 @@ export async function savePackagingItem(database: AppDatabase, input: PackagingI
       updatedAt: now,
     })
     .returning({ id: packagingItems.id });
+  invalidateDatabaseCache(database);
   return { id: created.id, priceChanged: false };
 }
 
@@ -93,6 +96,7 @@ export async function setPackagingFavourite(
   isFavourite: boolean,
 ) {
   await database.update(packagingItems).set({ isFavourite }).where(eq(packagingItems.id, id));
+  invalidateDatabaseCache(database);
 }
 
 export async function deletePackagingItem(database: AppDatabase, id: string) {
@@ -125,6 +129,7 @@ export async function deletePackagingItem(database: AppDatabase, id: string) {
       .where(eq(recipePackaging.packagingId, id));
     await transaction.delete(packagingItems).where(eq(packagingItems.id, id));
   });
+  invalidateDatabaseCache(database);
 }
 
 export async function markPackagingRecent(database: AppDatabase, id: string) {
@@ -132,4 +137,5 @@ export async function markPackagingRecent(database: AppDatabase, id: string) {
     .update(packagingItems)
     .set({ lastUsedAt: new Date().toISOString() })
     .where(eq(packagingItems.id, id));
+  invalidateDatabaseCache(database);
 }
