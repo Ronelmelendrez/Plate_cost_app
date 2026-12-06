@@ -445,14 +445,14 @@ export default function OnboardingScreen() {
     return (
       <SafeAreaView
         edges={['top']}
-        className="flex-1 bg-background"
+        className="flex-1 bg-bg"
         style={{ backgroundColor: HERO_TOP }}>
         <LinearGradient
           colors={HERO_GRADIENT}
           style={{ paddingHorizontal: 16, paddingBottom: 16, paddingTop: 8 }}>
           <Text className="font-inter-extrabold text-[20px] text-white">PlateCost</Text>
         </LinearGradient>
-        <View className="flex-1 items-center justify-center bg-background px-4">
+        <View className="flex-1 items-center justify-center bg-bg px-4">
           <Text className="font-inter text-[15px] text-muted">{t('onboarding.loading')}</Text>
         </View>
       </SafeAreaView>
@@ -463,14 +463,14 @@ export default function OnboardingScreen() {
     return (
       <SafeAreaView
         edges={['top']}
-        className="flex-1 bg-background"
+        className="flex-1 bg-bg"
         style={{ backgroundColor: HERO_TOP }}>
         <LinearGradient
           colors={HERO_GRADIENT}
           style={{ paddingHorizontal: 16, paddingBottom: 16, paddingTop: 8 }}>
           <Text className="font-inter-extrabold text-[20px] text-white">PlateCost</Text>
         </LinearGradient>
-        <View className="flex-1 justify-center bg-background px-4">
+        <View className="flex-1 justify-center bg-bg px-4">
           <View className="gap-3 rounded-3xl border border-line bg-badSoft p-4 shadow-sm">
             <Text accessibilityRole="alert" className="font-inter text-[14px] leading-[20px] text-bad">
               {t('onboarding.loadError')}
@@ -494,12 +494,12 @@ export default function OnboardingScreen() {
   return (
     <SafeAreaView
       edges={['top']}
-      className="flex-1 bg-background"
+      className="flex-1 bg-bg"
       style={{ backgroundColor: HERO_TOP }}>
       <LinearGradient
         colors={HERO_GRADIENT}
-        style={{ paddingHorizontal: 16, paddingBottom: 18, paddingTop: 8 }}>
-        <View className="mb-4 flex-row items-center justify-between gap-3">
+        style={{ paddingHorizontal: 16, paddingBottom: 8, paddingTop: 8 }}>
+        <View className="flex-row items-center justify-between gap-3">
           {step > 0 && step < 3 ? (
             <Pressable
               accessibilityRole="button"
@@ -519,7 +519,7 @@ export default function OnboardingScreen() {
               </Text>
             </Pressable>
           ) : (
-            <Text className="font-inter-extrabold text-[20px] text-white">PlateCost</Text>
+            <Text className="font-inter-extrabold text-[18px] text-white">PlateCost</Text>
           )}
           {step < 3 ? (
             <Pressable
@@ -534,36 +534,36 @@ export default function OnboardingScreen() {
             </Pressable>
           ) : null}
         </View>
+      </LinearGradient>
 
+      <ScrollView
+        className="flex-1 bg-bg"
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24 }}
+        keyboardShouldPersistTaps="handled">
         {step > 0 ? (
           <View
             accessibilityLabel={t('onboarding.progress', { current: step })}
-            className="mb-4 flex-row gap-2">
+            className="mb-3 flex-row gap-2">
             {[1, 2, 3].map((progressStep) => (
               <View
                 key={progressStep}
                 className={`h-1.5 flex-1 rounded-full ${
-                  progressStep <= step ? 'bg-white' : 'bg-white/35'
+                  progressStep <= step ? 'bg-brand' : 'bg-line'
                 }`}
               />
             ))}
           </View>
         ) : null}
 
-        <View className="gap-1.5">
-          <Text accessibilityRole="header" className="font-inter-extrabold text-[26px] leading-[32px] text-white">
+        <View className="mb-5 gap-1">
+          <Text accessibilityRole="header" className="font-inter-extrabold text-[26px] leading-[32px] text-ink">
             {screenTitle}
           </Text>
-          <Text className="font-inter text-[14px] leading-[20px] text-white">
+          <Text className="font-inter text-[14px] leading-[20px] text-muted">
             {screenDescription}
           </Text>
         </View>
-      </LinearGradient>
 
-      <ScrollView
-        className="flex-1 bg-background"
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24 }}
-        keyboardShouldPersistTaps="handled">
         {step === 0 ? (
           <View className="gap-4">
             <View className="gap-2 rounded-3xl border border-line bg-surface p-4 shadow-sm">
@@ -737,7 +737,7 @@ export default function OnboardingScreen() {
                 <Text className="flex-1 font-inter-semibold text-[14px] text-muted">
                   {t('onboarding.margin')}
                 </Text>
-                <View className="flex-row items-center gap-1.5 rounded-full bg-background px-3 py-2">
+                <View className="flex-row items-center gap-1.5 rounded-full bg-bg px-3 py-2">
                   <SymbolView
                     name={statusStyles.icon}
                     tintColor={statusStyles.color}
