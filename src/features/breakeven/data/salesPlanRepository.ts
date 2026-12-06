@@ -31,11 +31,14 @@ export async function saveDishSalesPlan(
   const [existing] = await database.select({ id: salesPlan.id }).from(salesPlan).where(where).limit(1);
   if (sharePct === null && expectedPlatesPerMonth === null) {
     if (existing) {
+      invalidateDatabaseCache(database, 'monthly');
       await database.delete(salesPlan).where(where);
+      invalidateDatabaseCache(database, 'monthly');
     }
     return;
   }
 
+  invalidateDatabaseCache(database, 'monthly');
   if (existing) {
     await database
       .update(salesPlan)
@@ -49,6 +52,7 @@ export async function saveDishSalesPlan(
       expectedPlatesPerMonth,
     });
   }
+  invalidateDatabaseCache(database, 'monthly');
 }
 
 export async function saveMonthlySettings(
@@ -65,6 +69,8 @@ export async function saveMonthlySettings(
   ) {
     throw new Error('Monthly settings are invalid.');
   }
+  invalidateDatabaseCache(database);
+  invalidateDatabaseCache(database, 'monthly');
   const [updated] = await database
     .update(globalSettings)
     .set({ daysOpenPerMonth, targetMonthlyProfitMinor })
@@ -74,4 +80,5 @@ export async function saveMonthlySettings(
     throw new Error('Monthly settings could not be saved.');
   }
   invalidateDatabaseCache(database);
+  invalidateDatabaseCache(database, 'monthly');
 }

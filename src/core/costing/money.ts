@@ -127,6 +127,16 @@ export function formatDecimalInput(value: string, locale: string) {
   return `${groupedInteger}${decimalSeparator ?? '.'}${fractionalPart}`;
 }
 
+export function parseFormattedDecimalInput(value: string, locale: string) {
+  const groupingSeparator = new Intl.NumberFormat(locale)
+    .formatToParts(12345.6)
+    .find((part) => part.type === 'group')?.value;
+  const ungrouped = groupingSeparator
+    ? value.split(groupingSeparator).join('')
+    : value;
+  return parseDecimal(ungrouped, locale);
+}
+
 export function toMinorUnits(value: Decimal, fractionDigits: number) {
   if (
     !Number.isInteger(fractionDigits) ||

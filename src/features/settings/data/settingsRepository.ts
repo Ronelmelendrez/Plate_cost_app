@@ -4,7 +4,7 @@ import { asc, desc, eq } from 'drizzle-orm';
 
 import { parseDecimal } from '@core/costing/money';
 import { getRegionalMeasurementDefaults } from '@core/costing/regionalDefaults';
-import { invalidateDatabaseCache } from '@core/cache/databaseRevision';
+import { invalidateAllDatabaseCaches, invalidateDatabaseCache } from '@core/cache/databaseRevision';
 import {
   getAvailableRoundingRules,
   getDefaultRoundingRule,
@@ -179,6 +179,7 @@ export async function saveSettings(
     throw new Error(`Settings validation failed: ${validationError}.`);
   }
 
+  invalidateAllDatabaseCaches(database);
   await database.transaction(async (transaction) => {
     const [existingSettings] = await transaction
       .select({ id: globalSettings.id })
@@ -212,7 +213,7 @@ export async function saveSettings(
       }
     }
   });
-  invalidateDatabaseCache(database);
+  invalidateAllDatabaseCaches(database);
 }
 
 export async function saveTargetMargin(database: AppDatabase, targetMarginPct: number) {
@@ -221,6 +222,7 @@ export async function saveTargetMargin(database: AppDatabase, targetMarginPct: n
     throw new Error('Target margin must be a percentage from 0 to 100.');
   }
 
+  invalidateDatabaseCache(database);
   await database.transaction(async (transaction) => {
     const [existingSettings] = await transaction
       .select({ id: globalSettings.id })

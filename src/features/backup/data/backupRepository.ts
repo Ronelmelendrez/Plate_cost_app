@@ -1,6 +1,9 @@
 import { eq } from 'drizzle-orm';
 
-import { invalidateDatabaseCache } from '@core/cache/databaseRevision';
+import {
+  invalidateAllDatabaseCaches,
+  invalidateDatabaseCache,
+} from '@core/cache/databaseRevision';
 import type { AppDatabase } from '@core/db/client';
 import {
   channels,
@@ -89,6 +92,7 @@ export async function mergeBackup(
   database: AppDatabase,
   backup: BackupV2,
 ): Promise<BackupMergeResult> {
+  invalidateAllDatabaseCaches(database);
   const result = await database.transaction(async (transaction) => {
     const insertedIngredients = backup.tables.ingredients.length
       ? await transaction
@@ -249,13 +253,14 @@ export async function mergeBackup(
     };
   });
   if (result.addedCount > 0) {
-    invalidateDatabaseCache(database);
+    invalidateAllDatabaseCaches(database);
   }
   return result;
 }
 
 export async function recordBackupExport(database: AppDatabase) {
   const lastBackupAt = new Date().toISOString();
+  invalidateDatabaseCache(database);
   const [updatedSettings] = await database
     .update(globalSettings)
     .set({ lastBackupAt, backupReminderSnoozedUntil: null })
@@ -272,6 +277,7 @@ export async function snoozeBackupReminder(database: AppDatabase) {
   const backupReminderSnoozedUntil = new Date(
     Date.now() + BACKUP_REMINDER_INTERVAL_MS,
   ).toISOString();
+  invalidateDatabaseCache(database);
   const [updatedSettings] = await database
     .update(globalSettings)
     .set({ backupReminderSnoozedUntil })

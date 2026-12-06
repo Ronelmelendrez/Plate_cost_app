@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 
+import { createDatabaseRevisionCache } from '@core/cache/databaseRevision';
 import {
   breakEven,
   monthlyFixedCosts,
@@ -15,25 +16,68 @@ import {
   type ContributionInput,
   type ExpenseFrequency,
 } from '@core/costing/monthlyBreakEven';
-import { currencyFractionDigits, formatCurrency, formatDecimalInput, parseDecimal, toMinorUnits } from '@core/costing/money';
-import { createDrizzleClient } from '@core/db/client';
+import {
+  currencyFractionDigits,
+  formatCurrency,
+  formatDecimalInput,
+  parseDecimal,
+  parseFormattedDecimalInput,
+  toMinorUnits,
+} from '@core/costing/money';
+import { createDrizzleClient, type AppDatabase } from '@core/db/client';
 import { globalSettings, salesPlan as salesPlanTable } from '@core/db/schema';
 import { sharePdfFile, SharingUnavailableError } from '@features/backup';
 import { deleteExpense, listExpenses, saveExpense, type Expense, type ExpenseDraft } from '@features/expenses';
 import { getRecipeWorkspace } from '@features/recipes';
 import { Colors, HERO_BOTTOM } from '@shared/theme';
-import { BottomSheet, Button, TextField } from '@shared/ui';
+import { BottomSheet, Button, SkeletonBlock, TextField } from '@shared/ui';
 import { eq } from 'drizzle-orm';
 
 import { calculateBreakEvenDishContribution } from '../domain/calculateBreakEvenDishContribution';
 import {
   listAllSalesPlan,
-  listSalesPlan,
   saveDishSalesPlan,
   saveMonthlySettings,
 } from '../data/salesPlanRepository';
 
 type RecipeWorkspace = Awaited<ReturnType<typeof getRecipeWorkspace>>;
+
+type MonthlyData = {
+  expenses: Expense[];
+  settings: Pick<
+    typeof globalSettings.$inferSelect,
+    'daysOpenPerMonth' | 'targetMonthlyProfitMinor' | 'currencyCode' | 'locale'
+  >;
+  salesPlan: (typeof salesPlanTable.$inferSelect)[];
+};
+
+async function loadMonthlyData(database: AppDatabase): Promise<MonthlyData> {
+  const [expenseRows, settingsRows, salesPlan] = await Promise.all([
+    listExpenses(database),
+    database
+      .select({
+        daysOpenPerMonth: globalSettings.daysOpenPerMonth,
+        targetMonthlyProfitMinor: globalSettings.targetMonthlyProfitMinor,
+        currencyCode: globalSettings.currencyCode,
+        locale: globalSettings.locale,
+      })
+      .from(globalSettings)
+      .where(eq(globalSettings.id, 1))
+      .limit(1),
+    listAllSalesPlan(database),
+  ]);
+  const settings = settingsRows[0];
+  if (!settings) {
+    throw new Error('Monthly settings are missing.');
+  }
+  return {
+    expenses: expenseRows.filter((expense) => expense.isActive),
+    settings,
+    salesPlan,
+  };
+}
+
+const monthlyDataCache = createDatabaseRevisionCache<MonthlyData>('monthly');
 
 type ChannelReport = {
   channelId: string;
@@ -79,6 +123,14 @@ function minorToAmount(amountMinor: number, fractionDigits: number) {
   return new Decimal(amountMinor).div(new Decimal(10).pow(fractionDigits)).toString();
 }
 
+function formatTargetProfitInput(settings: MonthlyData['settings']) {
+  const amount = minorToAmount(
+    settings.targetMonthlyProfitMinor,
+    currencyFractionDigits(settings.currencyCode, settings.locale),
+  );
+  return formatDecimalInput(amount, settings.locale);
+}
+
 function expenseMonthlyAmount(expense: Expense, fractionDigits: number, daysOpen: number) {
   const amount = new Decimal(minorToAmount(expense.amountMinor, fractionDigits));
   return monthlyFixedCosts(
@@ -100,14 +152,80 @@ function expenseTemplates(t: (key: string) => string) {
   }));
 }
 
+function MonthlyBreakEvenSkeleton({ label }: { label: string }) {
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      className="flex-1 bg-bg">
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{
+          gap: 14,
+          paddingHorizontal: 16,
+          paddingTop: 16,
+          paddingBottom: 28,
+        }}>
+        <View className="gap-3 rounded-3xl border border-line bg-surface p-4">
+          <SkeletonBlock className="h-5 w-1/2 rounded-full" />
+          {[0, 1].map((field) => (
+            <View key={field} className="gap-2">
+              <SkeletonBlock className="h-3 w-1/3 rounded-full" />
+              <SkeletonBlock className="h-12 w-full rounded-xl" />
+            </View>
+          ))}
+        </View>
+        <View className="gap-3 rounded-3xl border border-line bg-surface p-4">
+          <SkeletonBlock className="h-5 w-2/5 rounded-full" />
+          <SkeletonBlock className="h-3 w-3/4 rounded-full" />
+          {[0, 1, 2].map((row) => (
+            <View
+              key={row}
+              className="min-h-12 flex-row items-center justify-between gap-3 border-t border-line pt-2">
+              <SkeletonBlock className="h-4 w-2/5 rounded-full" />
+              <SkeletonBlock className="h-4 w-1/4 rounded-full" />
+            </View>
+          ))}
+        </View>
+        <View className="gap-4 rounded-3xl border border-line bg-surface p-4">
+          <SkeletonBlock className="h-5 w-1/2 rounded-full" />
+          <SkeletonBlock className="h-10 w-1/3 rounded-full" />
+          {[0, 1, 2].map((row) => (
+            <View
+              key={row}
+              className="flex-row items-center justify-between gap-3 border-t border-line pt-3">
+              <SkeletonBlock className="h-4 w-1/2 rounded-full" />
+              <SkeletonBlock className="h-4 w-1/4 rounded-full" />
+            </View>
+          ))}
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
 export function MonthlyBreakEvenPanel({ workspace }: { workspace: RecipeWorkspace }) {
   const sqlite = useSQLiteContext();
   const database = useMemo(() => createDrizzleClient(sqlite), [sqlite]);
   const { t } = useTranslation();
-  const [expenses, setExpenses] = useState<Expense[]>([]);
-  const [salesPlan, setSalesPlan] = useState<(typeof salesPlanTable.$inferSelect)[]>([]);
-  const [daysOpen, setDaysOpen] = useState('26');
-  const [targetProfit, setTargetProfit] = useState('0');
+  const initialData = monthlyDataCache.peek(database);
+  const initialDaysOpen = initialData
+    ? String(initialData.settings.daysOpenPerMonth)
+    : '26';
+  const initialTargetProfit = initialData
+    ? formatTargetProfitInput(initialData.settings)
+    : '0';
+  const [expenses, setExpenses] = useState<Expense[]>(initialData?.expenses ?? []);
+  const [salesPlan, setSalesPlan] = useState<(typeof salesPlanTable.$inferSelect)[]>(
+    initialData?.salesPlan ?? [],
+  );
+  const [daysOpen, setDaysOpen] = useState(initialDaysOpen);
+  const [targetProfit, setTargetProfit] = useState(initialTargetProfit);
+  const [savedDaysOpen, setSavedDaysOpen] = useState(initialDaysOpen);
+  const [savedTargetProfit, setSavedTargetProfit] = useState(initialTargetProfit);
+  const [isLoading, setIsLoading] = useState(!initialData);
+  const [hasLoaded, setHasLoaded] = useState(Boolean(initialData));
   const [expenseAmount, setExpenseAmount] = useState('');
   const [shareDraft, setShareDraft] = useState<Record<string, string>>({});
   const [expectedSalesDraft, setExpectedSalesDraft] = useState<Record<string, string>>({});
@@ -119,45 +237,41 @@ export function MonthlyBreakEvenPanel({ workspace }: { workspace: RecipeWorkspac
   const [error, setError] = useState('');
   const [pdfError, setPdfError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [isSavingSettings, setIsSavingSettings] = useState(false);
+  const [isSettingsSaved, setIsSettingsSaved] = useState(false);
 
   const loadData = useCallback(async () => {
+    if (!monthlyDataCache.peek(database)) {
+      setIsLoading(true);
+    }
     try {
-      const [expenseRows, settingsRows] = await Promise.all([
-        listExpenses(database),
-        database.select().from(globalSettings).where(eq(globalSettings.id, 1)).limit(1),
-      ]);
-      const settings = settingsRows[0];
-      if (!settings) {
-        throw new Error('Monthly settings are missing.');
-      }
-      const channel = workspace.channels.find((item) => item.id === activeChannel) ??
-        workspace.channels.find((item) => item.id === 'dine-in') ??
+      const data = await monthlyDataCache.get(database, () => loadMonthlyData(database));
+      setExpenses(data.expenses);
+      setSalesPlan(data.salesPlan);
+      const loadedDaysOpen = String(data.settings.daysOpenPerMonth);
+      const loadedTargetProfit = formatTargetProfitInput(data.settings);
+      setDaysOpen(loadedDaysOpen);
+      setTargetProfit(loadedTargetProfit);
+      setSavedDaysOpen(loadedDaysOpen);
+      setSavedTargetProfit(loadedTargetProfit);
+      setIsSettingsSaved(false);
+      const preferredChannel = workspace.channels.find((item) => item.id === 'dine-in') ??
         workspace.channels.find((item) => item.isDefault) ??
         workspace.channels[0];
-      setExpenses(expenseRows.filter((expense) => expense.isActive));
-      setDaysOpen(String(settings.daysOpenPerMonth));
-      setTargetProfit(minorToAmount(settings.targetMonthlyProfitMinor, currencyFractionDigits(settings.currencyCode, settings.locale)));
-      if (channel) {
-        setActiveChannel(channel.id);
-        const [allPlans, channelPlans] = await Promise.all([
-          listAllSalesPlan(database),
-          listSalesPlan(database, channel.id),
-        ]);
-        setSalesPlan(allPlans);
-        setShareDraft(Object.fromEntries(channelPlans.map((row) => [row.recipeId, row.sharePct ?? ''])));
-        setExpectedSalesDraft(Object.fromEntries(channelPlans.map((row) => [
-          row.recipeId,
-          row.expectedPlatesPerMonth === null ? '' : String(row.expectedPlatesPerMonth),
-        ])));
-      } else {
-        setSalesPlan([]);
-      }
+      setActiveChannel((current) =>
+        workspace.channels.some((item) => item.id === current)
+          ? current
+          : (preferredChannel?.id ?? ''),
+      );
       setError('');
+      setHasLoaded(true);
     } catch (loadError) {
       console.error('Unable to load monthly expense report.', loadError);
       setError(t('breakeven.loadError'));
+    } finally {
+      setIsLoading(false);
     }
-  }, [activeChannel, database, t, workspace]);
+  }, [database, t, workspace.channels]);
 
   useFocusEffect(useCallback(() => {
     void loadData();
@@ -166,9 +280,11 @@ export function MonthlyBreakEvenPanel({ workspace }: { workspace: RecipeWorkspac
   const fractionDigits = currencyFractionDigits(workspace.settings.currencyCode, workspace.settings.locale);
   const currency = workspace.settings.currencyCode;
   const locale = workspace.settings.locale;
+  const hasUnsavedSettings =
+    daysOpen !== savedDaysOpen || targetProfit !== savedTargetProfit;
   const daysOpenValue = Number(daysOpen);
   const targetValue = useMemo(
-    () => parseDecimal(targetProfit, locale) ?? new Decimal(0),
+    () => parseFormattedDecimalInput(targetProfit, locale) ?? new Decimal(0),
     [locale, targetProfit],
   );
   const expenseCost = useMemo(() => {
@@ -341,7 +457,7 @@ export function MonthlyBreakEvenPanel({ workspace }: { workspace: RecipeWorkspac
     setIsSaving(true);
     setError('');
     try {
-      const parsedAmount = parseDecimal(expenseAmount, locale);
+      const parsedAmount = parseFormattedDecimalInput(expenseAmount, locale);
       const amountMinor = parsedAmount?.gte(0) ? toMinorUnits(parsedAmount, fractionDigits) : null;
       if (amountMinor === null) {
         setError(t('breakeven.amountError', { digits: fractionDigits, currency }));
@@ -358,25 +474,45 @@ export function MonthlyBreakEvenPanel({ workspace }: { workspace: RecipeWorkspac
     }
   };
 
-  const saveSettings = async (nextDays: string, nextTarget: string) => {
+  const saveMonthlyPlanSettings = async (nextDays: string, nextTarget: string) => {
     const days = Number(nextDays);
-    const target = parseDecimal(nextTarget, locale);
+    const target = parseFormattedDecimalInput(nextTarget, locale);
     const targetMinor = target?.gte(0) ? toMinorUnits(target, fractionDigits) : null;
-    if (!Number.isInteger(days) || days < 1 || days > 31 || targetMinor === null) {
+    if (
+      !Number.isInteger(days) ||
+      days < 1 ||
+      days > 31 ||
+      target === null ||
+      targetMinor === null
+    ) {
       setError(t('breakeven.settingsError'));
       return;
     }
+    setIsSavingSettings(true);
+    setIsSettingsSaved(false);
+    setError('');
     try {
       await saveMonthlySettings(database, days, targetMinor);
+      const savedDays = String(days);
+      const savedProfit = formatDecimalInput(target.toString(), locale);
+      setDaysOpen(savedDays);
+      setTargetProfit(savedProfit);
+      setSavedDaysOpen(savedDays);
+      setSavedTargetProfit(savedProfit);
       setError('');
+      setIsSettingsSaved(true);
     } catch (saveError) {
       console.error('Unable to save monthly report settings.', saveError);
-      setError(t('breakeven.settingsError'));
+      setError(t('breakeven.saveError'));
+    } finally {
+      setIsSavingSettings(false);
     }
   };
 
   const saveMix = async (recipeId: string, shareValue: string, expectedValue: string) => {
-    const parsedShare = shareValue.trim() ? parseDecimal(shareValue, locale) : null;
+    const parsedShare = shareValue.trim()
+      ? parseFormattedDecimalInput(shareValue, locale)
+      : null;
     const parsedExpected = expectedValue.trim() ? parseDecimal(expectedValue, locale) : null;
     if (shareValue.trim() && (!parsedShare || parsedShare.lt(0) || parsedShare.gt(100))) {
       setError(t('breakeven.shareMixError'));
@@ -410,7 +546,6 @@ export function MonthlyBreakEvenPanel({ workspace }: { workspace: RecipeWorkspac
         parsedExpected?.toNumber() ?? null,
       );
       setSalesPlan(await listAllSalesPlan(database));
-      setShareDraft((current) => ({ ...current, [recipeId]: parsedShare?.toString() ?? '' }));
       setError('');
     } catch (saveError) {
       console.error('Unable to save dish sales mix.', saveError);
@@ -434,6 +569,10 @@ export function MonthlyBreakEvenPanel({ workspace }: { workspace: RecipeWorkspac
       setPdfError(shareError instanceof SharingUnavailableError ? t('breakeven.sharingUnavailable') : t('breakeven.reportShareError'));
     }
   };
+
+  if (isLoading && !hasLoaded) {
+    return <MonthlyBreakEvenSkeleton label={t('breakeven.loading')} />;
+  }
 
   return (
     <ScrollView
@@ -460,17 +599,31 @@ export function MonthlyBreakEvenPanel({ workspace }: { workspace: RecipeWorkspac
             label={t('breakeven.daysOpen')}
             value={daysOpen}
             keyboardType="decimal-pad"
-            onChangeText={setDaysOpen}
-            onBlur={() => void saveSettings(daysOpen, targetProfit)}
+            onChangeText={(value) => {
+              setDaysOpen(value);
+              setIsSettingsSaved(false);
+            }}
           />
           <TextField
             label={t('breakeven.targetProfit')}
             value={targetProfit}
             keyboardType="decimal-pad"
             prefix={workspace.settings.currencyCode}
-            onChangeText={(value) => setTargetProfit(formatDecimalInput(value, locale))}
-            onBlur={() => void saveSettings(daysOpen, targetProfit)}
+            onChangeText={(value) => {
+              setTargetProfit(formatDecimalInput(value, locale));
+              setIsSettingsSaved(false);
+            }}
           />
+          <Button
+            label={isSavingSettings ? t('breakeven.saving') : t('settings.save')}
+            onPress={() => void saveMonthlyPlanSettings(daysOpen, targetProfit)}
+            disabled={isSavingSettings || !hasUnsavedSettings}
+          />
+          {isSettingsSaved ? (
+            <Text accessibilityRole="summary" className="font-inter text-sm text-good">
+              {t('settings.saved')}
+            </Text>
+          ) : null}
         </View>
       </View>
 
@@ -657,6 +810,7 @@ export function MonthlyBreakEvenPanel({ workspace }: { workspace: RecipeWorkspac
                 <Text className="font-inter-bold text-base text-ink">{t('breakeven.menuMix')}</Text>
                 {activeReport.dishContributions.map((dish) => {
                   const plan = salesPlan.find((row) => row.recipeId === dish.id && row.channelId === activeChannel);
+                  const draftKey = `${activeChannel}:${dish.id}`;
                   return (
                     <View key={dish.id} className="gap-2 border-b border-line py-2">
                       <Pressable accessibilityRole="button" onPress={() => router.push(`/recipe/${dish.id}`)} className="min-h-11 justify-center">
@@ -665,26 +819,26 @@ export function MonthlyBreakEvenPanel({ workspace }: { workspace: RecipeWorkspac
                       </Pressable>
                       <View className="flex-row gap-2">
                         <View className="min-w-0 flex-1">
-                          <TextField label={t('breakeven.shareLabel', { name: dish.name })} value={shareDraft[dish.id] ?? plan?.sharePct ?? ''} placeholder={t('breakeven.sharePlaceholder')} suffix="%" keyboardType="decimal-pad" onChangeText={(value) => {
+                          <TextField label={t('breakeven.shareLabel', { name: dish.name })} value={shareDraft[draftKey] ?? plan?.sharePct ?? ''} placeholder={t('breakeven.sharePlaceholder')} suffix="%" keyboardType="decimal-pad" onChangeText={(value) => {
                             const nextValue = formatDecimalInput(value, locale);
-                            setShareDraft((current) => ({ ...current, [dish.id]: nextValue }));
+                            setShareDraft((current) => ({ ...current, [draftKey]: nextValue }));
                           }} onBlur={() => void saveMix(
                             dish.id,
-                            shareDraft[dish.id] ?? plan?.sharePct ?? '',
-                            expectedSalesDraft[dish.id] ?? '',
+                            shareDraft[draftKey] ?? plan?.sharePct ?? '',
+                            expectedSalesDraft[draftKey] ?? '',
                           )} />
                         </View>
                         <View className="min-w-0 flex-1">
                           <TextField
                             label={t('breakeven.expectedSalesLabel', { name: dish.name })}
-                            value={expectedSalesDraft[dish.id] ?? ''}
+                            value={expectedSalesDraft[draftKey] ?? ''}
                             placeholder="—"
                             keyboardType="decimal-pad"
-                            onChangeText={(value) => setExpectedSalesDraft((current) => ({ ...current, [dish.id]: value }))}
+                            onChangeText={(value) => setExpectedSalesDraft((current) => ({ ...current, [draftKey]: value }))}
                             onBlur={() => void saveMix(
                               dish.id,
-                              shareDraft[dish.id] ?? plan?.sharePct ?? '',
-                              expectedSalesDraft[dish.id] ?? '',
+                              shareDraft[draftKey] ?? plan?.sharePct ?? '',
+                              expectedSalesDraft[draftKey] ?? '',
                             )}
                           />
                         </View>

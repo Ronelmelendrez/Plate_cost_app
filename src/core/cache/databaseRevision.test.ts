@@ -39,11 +39,25 @@ describe('database cache revision', () => {
 
     await expect(cache.get(firstWrapper, load)).resolves.toBe(1);
     await expect(cache.get(secondWrapper, load)).resolves.toBe(1);
+    expect(cache.peek(secondWrapper)).toBe(1);
 
     invalidateDatabaseCache(firstWrapper);
 
+    expect(cache.peek(secondWrapper)).toBeUndefined();
     await expect(cache.get(secondWrapper, load)).resolves.toBe(2);
     expect(loadCount).toBe(2);
+  });
+
+  it('keeps independently scoped caches valid when another scope changes', async () => {
+    const cache = createDatabaseRevisionCache<number>('monthly');
+    const database = { $client: {} };
+
+    await expect(cache.get(database, async () => 10)).resolves.toBe(10);
+    invalidateDatabaseCache(database);
+    expect(cache.peek(database)).toBe(10);
+
+    invalidateDatabaseCache(database, 'monthly');
+    expect(cache.peek(database)).toBeUndefined();
   });
 
   it('does not cache failed loads', async () => {

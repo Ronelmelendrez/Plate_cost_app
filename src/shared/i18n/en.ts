@@ -122,6 +122,7 @@ export const en = {
   breakeven: {
     title: 'Monthly',
     subtitle: 'Plan your monthly costs and see how many plates you need to sell.',
+    loading: 'Loading monthly plan…',
     settingsTitle: 'Monthly plan',
     daysOpen: 'Days open per month',
     targetProfit: 'Monthly profit target',

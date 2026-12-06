@@ -7,6 +7,7 @@ import {
   formatCurrency,
   formatUnitCost,
   parseDecimal,
+  parseFormattedDecimalInput,
   toMinorUnits,
 } from './money';
 
@@ -26,6 +27,21 @@ describe('decimal number entry', () => {
   it('formats valid input with the selected locale after editing', () => {
     expect(formatDecimalInput('1234,5', 'de-DE')).toBe('1.234,5');
     expect(formatDecimalInput('-1234.5', 'en-US')).toBe('-1,234.5');
+  });
+
+  it('parses its own grouped output without changing decimal values', () => {
+    const formattedPhpAmount = formatDecimalInput('1500', 'en-PH');
+    const parsedPhpAmount = parseFormattedDecimalInput(formattedPhpAmount, 'en-PH');
+
+    expect(formattedPhpAmount).toBe('1,500');
+    expect(parsedPhpAmount?.toString()).toBe('1500');
+    expect(
+      parsedPhpAmount ? toMinorUnits(parsedPhpAmount, currencyFractionDigits('PHP', 'en-PH')) : null,
+    ).toBe(150000);
+    expect(parseFormattedDecimalInput('1.234,5', 'de-DE')?.toString()).toBe(
+      '1234.5',
+    );
+    expect(parseFormattedDecimalInput('1.5', 'en-US')?.toString()).toBe('1.5');
   });
 
   it('groups large integers exactly without converting them to Number or BigInt', () => {
