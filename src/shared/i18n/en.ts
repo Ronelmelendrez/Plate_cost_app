@@ -112,14 +112,18 @@ export const en = {
     calculationError: 'Margins could not be calculated. Check the recipe and channel prices.',
     invalidUnitRecipes: 'Some dishes have incompatible ingredient or sub-recipe units. Their margins are excluded until the units are corrected.',
     fixDishUnits: 'Fix units for {{name}}',
-    backupReminderTitle: 'Protect your recipes',
-    backupReminder: {
-      first: 'You have saved your first dish. Create a backup so you have a copy if your phone is lost.',
-      weekly: 'It has been a week since your last backup. Create a fresh copy.',
-    },
-    createBackup: 'Create a backup',
-    remindBackupLater: 'Remind me next week',
-    backupReminderSaveError: 'The reminder could not be updated. Please try again.',
+    monthlySnapshotTitle: 'Monthly needed sales',
+    monthlyPlatesNeeded_one: '{{count}} plate needed this month',
+    monthlyPlatesNeeded_other: '{{count}} plates needed this month',
+    monthlyPlatesPerDay: 'About {{rate}} plates per open day ({{days}} days)',
+    monthlyExpensesLabel: 'Monthly expenses',
+    monthlyTargetLabel: 'Profit target',
+    monthlyContributionLabel: 'Avg. profit per plate',
+    monthlySnapshotEmpty:
+      'Add your monthly expenses to see how many plates you need to sell.',
+    monthlySnapshotNoContribution:
+      'Price a dish above its cost to see your monthly needed sales.',
+    monthlySnapshotOpen: 'Open monthly plan',
     retry: 'Try again',
   },
   breakeven: {

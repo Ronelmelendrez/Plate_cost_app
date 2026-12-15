@@ -14,15 +14,15 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { currencyFractionDigits } from "@core/costing/money";
 import { createDrizzleClient } from "@core/db/client";
 import {
-  getBackupReminderKind,
-  recordBackupExport,
-  shareBackupFile,
-  SharingUnavailableError,
-  snoozeBackupReminder,
-} from "@features/backup";
-import { MonthlyBreakEvenPanel } from "@features/breakeven";
+  buildMonthlySnapshot,
+  listAllSalesPlan,
+  MonthlyBreakEvenPanel,
+  type MonthlySalesPlanInput,
+} from "@features/breakeven";
+import { listExpenses, type Expense } from "@features/expenses";
 import { DashboardHeader } from "../components/DashboardHeader";
 import { MarginDishRow } from "../components/MarginDishRow";
+import { MonthlyNeededSalesPanel } from "../components/MonthlyNeededSalesPanel";
 import {
   buildMarginDashboardRows,
   getMarginStatus,
@@ -111,8 +111,9 @@ export default function DashboardScreen() {
   const [savedTargetMargin, setSavedTargetMargin] = useState(65);
   const [isLoading, setIsLoading] = useState(true);
   const [isSavingTarget, setIsSavingTarget] = useState(false);
-  const [isBackupBusy, setIsBackupBusy] = useState(false);
-  const [backupReminderError, setBackupReminderError] = useState("");
+  const [monthlyExpenses, setMonthlyExpenses] = useState<Expense[]>([]);
+  const [monthlySalesPlan, setMonthlySalesPlan] = useState<MonthlySalesPlanInput[]>([]);
+  const [monthlyLoadFailed, setMonthlyLoadFailed] = useState(false);
   const [error, setError] = useState("");
 
   const loadDashboard = useCallback(async () => {
@@ -140,6 +141,21 @@ export default function DashboardScreen() {
           ? currentId
           : (preferredChannel?.id ?? ""),
       );
+
+      // Monthly snapshot data for the needed-sales card. Loaded separately
+      // so a failure here never blocks the margins dashboard.
+      try {
+        const [expenseRows, salesPlanRows] = await Promise.all([
+          listExpenses(database),
+          listAllSalesPlan(database),
+        ]);
+        setMonthlyExpenses(expenseRows.filter((expense) => expense.isActive));
+        setMonthlySalesPlan(salesPlanRows);
+        setMonthlyLoadFailed(false);
+      } catch (monthlyError) {
+        console.error("Unable to load monthly snapshot data.", monthlyError);
+        setMonthlyLoadFailed(true);
+      }
     } catch (loadError) {
       console.error("Unable to load the margins dashboard.", loadError);
       setError(t("dashboard.loadError"));
@@ -187,6 +203,33 @@ export default function DashboardScreen() {
   const belowTargetCount = pricedRows.filter((row) =>
     row.marginPct?.lt(targetMargin),
   ).length;
+  const monthlySnapshot = useMemo(() => {
+    if (!workspace || !settings || !selectedChannelId || monthlyLoadFailed) {
+      return null;
+    }
+    try {
+      return buildMonthlySnapshot({
+        workspace,
+        expenses: monthlyExpenses,
+        salesPlan: monthlySalesPlan,
+        channelId: selectedChannelId,
+        daysOpen: settings.daysOpenPerMonth,
+        targetMonthlyProfitMinor: settings.targetMonthlyProfitMinor,
+        fractionDigits,
+      });
+    } catch (snapshotError) {
+      console.error("Unable to calculate the monthly snapshot.", snapshotError);
+      return null;
+    }
+  }, [
+    fractionDigits,
+    monthlyExpenses,
+    monthlyLoadFailed,
+    monthlySalesPlan,
+    selectedChannelId,
+    settings,
+    workspace,
+  ]);
   const visibleRows = filterMarginDashboardRows(
     rows,
     marginFilter,
@@ -221,60 +264,7 @@ export default function DashboardScreen() {
 
   const dishCount =
     workspace?.recipes.filter((recipe) => !recipe.isSubRecipe).length ?? 0;
-  const backupReminderKind = settings
-    ? getBackupReminderKind(settings, dishCount)
-    : null;
   const currency = settings?.currencyCode ?? "USD";
-
-  const createReminderBackup = async () => {
-    setIsBackupBusy(true);
-    setBackupReminderError("");
-    try {
-      await shareBackupFile(database, t("settings.backupShareTitle"));
-    } catch (backupError) {
-      console.error(
-        "Unable to create or share a reminder backup.",
-        backupError,
-      );
-      setBackupReminderError(
-        backupError instanceof SharingUnavailableError
-          ? t("settings.sharingUnavailable")
-          : t("settings.backupExportError"),
-      );
-      setIsBackupBusy(false);
-      return;
-    }
-
-    try {
-      const lastBackupAt = await recordBackupExport(database);
-      setSettings((current) =>
-        current
-          ? { ...current, lastBackupAt, backupReminderSnoozedUntil: null }
-          : current,
-      );
-    } catch (backupError) {
-      console.error(
-        "Unable to update the reminder after backup export.",
-        backupError,
-      );
-      setBackupReminderError(t("dashboard.backupReminderSaveError"));
-    } finally {
-      setIsBackupBusy(false);
-    }
-  };
-
-  const snoozeReminder = async () => {
-    setBackupReminderError("");
-    try {
-      const backupReminderSnoozedUntil = await snoozeBackupReminder(database);
-      setSettings((current) =>
-        current ? { ...current, backupReminderSnoozedUntil } : current,
-      );
-    } catch (snoozeError) {
-      console.error("Unable to snooze the backup reminder.", snoozeError);
-      setBackupReminderError(t("dashboard.backupReminderSaveError"));
-    }
-  };
 
   const filterTiles = [
     { id: "all", label: t("dashboard.filterAll"), count: rows.length },
@@ -500,57 +490,13 @@ export default function DashboardScreen() {
           </View>
         ) : null}
 
-        {backupReminderKind ? (
-          <View className="gap-3 rounded-3xl border border-[#F2E3C6] bg-[#FFF9EC] p-4">
-            <View className="flex-row items-center gap-2">
-              <SymbolView
-                name={{
-                  ios: "exclamationmark.shield.fill",
-                  android: "security",
-                  web: "security",
-                }}
-                tintColor={Colors.light.warn}
-                size={18}
-              />
-              <Text className="font-inter-bold text-[15px] text-ink">
-                {t("dashboard.backupReminderTitle")}
-              </Text>
-            </View>
-            <Text className="font-inter text-[13px] leading-[19px] text-muted">
-              {t(`dashboard.backupReminder.${backupReminderKind}`)}
-            </Text>
-            {backupReminderError ? (
-              <Text
-                accessibilityRole="alert"
-                className="font-inter-semibold text-[13px] text-bad"
-              >
-                {backupReminderError}
-              </Text>
-            ) : null}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("dashboard.createBackup")}
-              disabled={isBackupBusy}
-              onPress={() => void createReminderBackup()}
-              className={`min-h-12 items-center justify-center rounded-2xl border border-line bg-surface px-4 ${
-                isBackupBusy ? "opacity-50" : ""
-              }`}
-            >
-              <Text className="font-inter-semibold text-[15px] text-ink">
-                {t("dashboard.createBackup")}
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("dashboard.remindBackupLater")}
-              onPress={() => void snoozeReminder()}
-              className="min-h-11 items-center justify-center"
-            >
-              <Text className="font-inter-semibold text-[14px] text-brand">
-                {t("dashboard.remindBackupLater")}
-              </Text>
-            </Pressable>
-          </View>
+        {monthlySnapshot ? (
+          <MonthlyNeededSalesPanel
+            snapshot={monthlySnapshot}
+            currency={currency}
+            locale={locale}
+            onOpenPlan={() => setView("monthly")}
+          />
         ) : null}
 
         {rowResult.error ? (
