@@ -48,7 +48,7 @@ import {
   PriceChangeImpactSheet,
   type PriceChangeImpactReport,
 } from '@features/impact';
-import { Button, TextField } from '@shared/ui';
+import { Button, TextField, useToast } from '@shared/ui';
 import { Colors, HERO_GRADIENT, HERO_TOP } from '@shared/theme';
 
 const localeInfo = getLocales()[0];
@@ -140,6 +140,7 @@ export default function IngredientDetailScreen({ mode = 'edit' }: { mode?: 'crea
   const sqlite = useSQLiteContext();
   const database = useMemo(() => createDrizzleClient(sqlite), [sqlite]);
   const { t } = useTranslation();
+  const { showSuccess } = useToast();
   const insets = useSafeAreaInsets();
   const [appSettings, setAppSettings] = useState<AppSettings | null>(null);
   const locale = appSettings?.locale ?? deviceLocale;
@@ -383,6 +384,7 @@ export default function IngredientDetailScreen({ mode = 'edit' }: { mode?: 'crea
           return;
         }
       }
+      showSuccess(t('ingredients.saved'));
       router.back();
     } catch (saveError) {
       console.error('Unable to save ingredient.', saveError);
@@ -631,6 +633,7 @@ export default function IngredientDetailScreen({ mode = 'edit' }: { mode?: 'crea
           report={impactReport}
           onClose={() => {
             setImpactReport(null);
+            showSuccess(t('ingredients.saved'));
             router.back();
           }}
           onReview={() => {

@@ -28,7 +28,7 @@ import {
   type SalesChannelDraft,
 } from '../data/settingsRepository';
 import { ChannelSettingsRow } from '../components/ChannelSettingsRow';
-import { Button, CurrencySelect, SkeletonBlock, TextField } from '@shared/ui';
+import { Button, CurrencySelect, SkeletonBlock, TextField, useToast } from '@shared/ui';
 import { HERO_GRADIENT, HERO_TOP } from '@shared/theme';
 
 function SectionCard({
@@ -162,6 +162,7 @@ export default function SettingsScreen() {
   const sqlite = useSQLiteContext();
   const database = useMemo(() => createDrizzleClient(sqlite), [sqlite]);
   const { t } = useTranslation();
+  const { showSuccess } = useToast();
   const insets = useSafeAreaInsets();
   const [settings, setSettings] = useState<AppSettingsDraft | null>(null);
   const [savedCurrencyCode, setSavedCurrencyCode] = useState('');
@@ -174,9 +175,7 @@ export default function SettingsScreen() {
   const [isReady, setIsReady] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [formError, setFormError] = useState('');
-  const [isSaved, setIsSaved] = useState(false);
   const [backupError, setBackupError] = useState('');
-  const [backupMessage, setBackupMessage] = useState('');
   const [isBackupBusy, setIsBackupBusy] = useState(false);
 
   const loadSettings = useCallback(async () => {
@@ -230,7 +229,6 @@ export default function SettingsScreen() {
   );
 
   const updateSettings = (patch: Partial<AppSettingsDraft>) => {
-    setIsSaved(false);
     setFormError('');
     setSettings((current) => (current ? { ...current, ...patch } : current));
   };
@@ -246,7 +244,6 @@ export default function SettingsScreen() {
   };
 
   const updateChannel = (id: string, patch: Partial<SalesChannelDraft>) => {
-    setIsSaved(false);
     setFormError('');
     setChannels((current) =>
       current.map((channel) => (channel.id === id ? { ...channel, ...patch } : channel)),
@@ -260,7 +257,6 @@ export default function SettingsScreen() {
       { id, name: '', commissionPct: '0', paymentFeePct: '0', isDefault: false },
     ]);
     setExpandedChannelId(id);
-    setIsSaved(false);
   };
 
   const handleSave = async () => {
@@ -280,8 +276,8 @@ export default function SettingsScreen() {
     setFormError('');
     try {
       await saveSettings(database, settings, drafts);
-      setIsSaved(true);
       await loadSettings();
+      showSuccess(t('settings.saved'));
     } catch (error) {
       console.error('Unable to save settings.', error);
       setFormError(t('settings.saveError'));
@@ -293,10 +289,9 @@ export default function SettingsScreen() {
   const handleBackupExport = async () => {
     setIsBackupBusy(true);
     setBackupError('');
-    setBackupMessage('');
     try {
       await shareBackupFile(database, t('settings.backupShareTitle'));
-      setBackupMessage(t('settings.backupCreated'));
+      showSuccess(t('settings.backupCreated'));
       try {
         await recordBackupExport(database);
       } catch (error) {
@@ -318,14 +313,13 @@ export default function SettingsScreen() {
   const handleBackupImport = async () => {
     setIsBackupBusy(true);
     setBackupError('');
-    setBackupMessage('');
     try {
       const result = await pickAndMergeBackup(database);
       if (!result) {
         return;
       }
-      setBackupMessage(t('settings.backupMerged', { count: result.addedCount }));
       await loadSettings();
+      showSuccess(t('settings.backupMerged', { count: result.addedCount }));
     } catch (error) {
       console.error('Unable to merge the selected backup.', error);
       setBackupError(
@@ -405,16 +399,6 @@ export default function SettingsScreen() {
                 </Text>
               </View>
             ) : null}
-            {isSaved ? (
-              <View className="rounded-2xl border border-line bg-goodSoft p-3.5">
-                <Text
-                  accessibilityRole="summary"
-                  className="font-inter-semibold text-[14px] text-good">
-                  {t('settings.saved')}
-                </Text>
-              </View>
-            ) : null}
-
             <SectionCard title={t('settings.costing')}>
               <TextField
                 label={t('settings.wasteBuffer')}
@@ -653,11 +637,6 @@ export default function SettingsScreen() {
               {backupError ? (
                 <Text accessibilityRole="alert" className="font-inter text-[14px] text-bad">
                   {backupError}
-                </Text>
-              ) : null}
-              {backupMessage ? (
-                <Text accessibilityRole="summary" className="font-inter-semibold text-[14px] text-good">
-                  {backupMessage}
                 </Text>
               ) : null}
               <Button

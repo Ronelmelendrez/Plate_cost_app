@@ -15,7 +15,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import 'react-native-reanimated';
 
 import '@shared/i18n';
-import { AppSplashScreen } from '@shared/ui';
+import { AppSplashScreen, ToastProvider } from '@shared/ui';
 import { migrateDbIfNeeded } from '@core/db/migrations';
 
 export {
@@ -48,7 +48,9 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <SQLiteProvider databaseName="platecost.db" onInit={handleDatabaseInit}>
           <ThemeProvider value={DefaultTheme}>
-            <Stack screenOptions={{ headerShown: false }} />
+            <ToastProvider>
+              <Stack screenOptions={{ headerShown: false }} />
+            </ToastProvider>
           </ThemeProvider>
         </SQLiteProvider>
       </SafeAreaProvider>

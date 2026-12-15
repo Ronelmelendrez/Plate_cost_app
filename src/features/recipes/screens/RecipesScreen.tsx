@@ -30,7 +30,7 @@ import {
 import { removeStoredRecipeImage } from "../data/recipeImages";
 import { getAppSettings, type AppSettings } from "@features/settings";
 import { Colors, HERO_BOTTOM, HERO_GRADIENT, HERO_TOP } from "@shared/theme";
-import { SkeletonBlock } from "@shared/ui";
+import { SkeletonBlock, useToast } from "@shared/ui";
 
 type RecipeTypeFilter = "dish" | "sub-recipe";
 const DELETE_SWIPE_THRESHOLD = 72;
@@ -264,6 +264,7 @@ export default function RecipesScreen() {
   const sqlite = useSQLiteContext();
   const database = useMemo(() => createDrizzleClient(sqlite), [sqlite]);
   const { t } = useTranslation();
+  const { showSuccess } = useToast();
   const [appSettings, setAppSettings] = useState<AppSettings | null>(null);
   const [summaries, setSummaries] = useState<RecipeSummary[]>([]);
   const [query, setQuery] = useState("");
@@ -367,9 +368,11 @@ export default function RecipesScreen() {
       setDeletingRecipeId(null);
       if (imageCleanupFailed) {
         setDeleteWarning(t("recipes.photoDeleteError"));
+      } else {
+        showSuccess(t("recipes.deleted"));
       }
     },
-    [database, loadRecipes, t],
+    [database, loadRecipes, showSuccess, t],
   );
 
   const confirmRecipeDeletion = useCallback(

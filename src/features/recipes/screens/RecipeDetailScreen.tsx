@@ -68,7 +68,7 @@ import {
 } from "@features/packaging";
 import { getAppSettings, type AppSettings, type SalesChannel } from "@features/settings";
 import { Colors, HERO_GRADIENT, HERO_TOP } from "@shared/theme";
-import { Button, TextField } from "@shared/ui";
+import { Button, TextField, useToast } from "@shared/ui";
 import { RecipeCostSummary } from "../components/RecipeCostSummary";
 import { RecipeItemPickerSheet } from "../components/RecipeItemPickerSheet";
 import { RecipeItemRow } from "../components/RecipeItemRow";
@@ -127,6 +127,7 @@ export default function RecipeDetailScreen() {
   const sqlite = useSQLiteContext();
   const database = useMemo(() => createDrizzleClient(sqlite), [sqlite]);
   const { t } = useTranslation();
+  const { showSuccess } = useToast();
   const insets = useSafeAreaInsets();
 
   const [workspace, setWorkspace] = useState<RecipeWorkspace | null>(null);
@@ -730,6 +731,7 @@ export default function RecipeDetailScreen() {
           return;
         }
       }
+      showSuccess(t("recipes.saved"));
       router.back();
     } catch (saveError) {
       console.error("Unable to save recipe.", saveError);
@@ -1721,6 +1723,7 @@ export default function RecipeDetailScreen() {
           report={impactReport}
           onClose={() => {
             setImpactReport(null);
+            showSuccess(t("recipes.saved"));
             router.back();
           }}
           onReview={() => {

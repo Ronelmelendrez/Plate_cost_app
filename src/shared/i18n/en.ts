@@ -1,4 +1,7 @@
 export const en = {
+  common: {
+    dismissToast: 'Dismiss message',
+  },
   navigation: {
     margins: 'Margins',
     recipes: 'Recipes',
@@ -256,6 +259,8 @@ export const en = {
     deleteConfirmMessage:
       'Delete "{{name}}"? This cannot be undone and removes the ingredient from every recipe that uses it.',
     deleteError: 'The ingredient could not be deleted. Please try again.',
+    saved: 'Ingredient saved.',
+    deleted: 'Ingredient deleted.',
     buyBy: 'Buy by',
     purchaseDetailsHint: 'Set the name and supplier price for the amount you buy.',
     quantityBought: 'Quantity bought',
@@ -341,6 +346,7 @@ export const en = {
     costPerPiece: 'Costs {{cost}} per piece',
     saveChanges: 'Save changes',
     deleteError: 'The packaging item could not be deleted. Please try again.',
+    deleted: 'Packaging item deleted.',
     notFound: 'This packaging item is no longer available.',
     loadError: 'Packaging could not be loaded. Please try again.',
     saveError: 'Packaging could not be saved. Please try again.',
@@ -641,6 +647,8 @@ export const en = {
       'Delete sub-recipe "{{name}}"? This cannot be undone and removes it from every recipe that uses it.',
     cancelDelete: 'Cancel',
     deleteError: 'The recipe could not be deleted. Please try again.',
+    saved: 'Recipe saved.',
+    deleted: 'Recipe deleted.',
     photoDeleteError:
       'The recipe was deleted, but its saved photo could not be removed.',
     noPriceYet: 'Add a selling price to see profit per plate.',

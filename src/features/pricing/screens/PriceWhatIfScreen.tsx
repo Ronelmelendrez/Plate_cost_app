@@ -26,7 +26,7 @@ import {
   saveRecipeChannelPrice,
 } from '@features/recipes';
 import { getAppSettings, type SalesChannel } from '@features/settings';
-import { Button } from '@shared/ui';
+import { Button, useToast } from '@shared/ui';
 import { Colors } from '@shared/theme';
 
 type RecipeEditorData = NonNullable<Awaited<ReturnType<typeof getRecipeEditorData>>>;
@@ -152,6 +152,7 @@ export default function PriceWhatIfScreen() {
   const sqlite = useSQLiteContext();
   const database = useMemo(() => createDrizzleClient(sqlite), [sqlite]);
   const { t } = useTranslation();
+  const { showSuccess } = useToast();
   const insets = useSafeAreaInsets();
   const [data, setData] = useState<RecipePricingData | null>(null);
   const [channelId, setChannelId] = useState('');
@@ -159,7 +160,6 @@ export default function PriceWhatIfScreen() {
   const [sliderVersion, setSliderVersion] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [isSaved, setIsSaved] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [needsUnitFix, setNeedsUnitFix] = useState(false);
   const [screenError, setScreenError] = useState('');
@@ -209,7 +209,7 @@ export default function PriceWhatIfScreen() {
       setChannelId(selectedChannel?.id ?? '');
       setPriceMinor(initialPrice);
       setSliderVersion((version) => version + 1);
-      setIsSaved(false);
+      
     } catch (error) {
       console.error('Unable to load what-if pricing data.', error);
       setData(null);
@@ -320,7 +320,7 @@ export default function PriceWhatIfScreen() {
           : null),
     );
     setSliderVersion((version) => version + 1);
-    setIsSaved(false);
+    
     setScreenError('');
   };
 
@@ -330,7 +330,7 @@ export default function PriceWhatIfScreen() {
     }
     setPriceMinor(suggestedPrice.priceMinor);
     setSliderVersion((version) => version + 1);
-    setIsSaved(false);
+    
     setScreenError('');
   };
 
@@ -340,10 +340,10 @@ export default function PriceWhatIfScreen() {
     }
     setIsSaving(true);
     setScreenError('');
-    setIsSaved(false);
+    
     try {
       await saveRecipeChannelPrice(database, data.recipe.id, channel.id, priceMinor);
-      setIsSaved(true);
+      showSuccess(t('pricing.saved'));
     } catch (error) {
       console.error('Unable to save the recipe channel price.', error);
       setScreenError(t('pricing.saveError'));
@@ -477,7 +477,7 @@ export default function PriceWhatIfScreen() {
               style={{ height: 48 }}
               onValueChange={(value) => {
                 setPriceMinor(Math.round(value));
-                setIsSaved(false);
+                
               }}
             />
           ) : null}
@@ -620,13 +620,6 @@ export default function PriceWhatIfScreen() {
           <View className="rounded-2xl border border-line bg-badSoft p-3.5">
             <Text accessibilityRole="alert" className="font-inter text-[14px] leading-[20px] text-bad">
               {screenError}
-            </Text>
-          </View>
-        ) : null}
-        {isSaved ? (
-          <View className="rounded-2xl border border-line bg-goodSoft p-3.5">
-            <Text accessibilityRole="summary" className="font-inter-semibold text-[14px] text-good">
-              {t('pricing.saved')}
             </Text>
           </View>
         ) : null}

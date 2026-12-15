@@ -38,7 +38,7 @@ import {
 } from "@features/packaging";
 import { getAppSettings, type AppSettings } from "@features/settings";
 import { Colors, HERO_BOTTOM, HERO_GRADIENT, HERO_TOP } from "@shared/theme";
-import { SkeletonBlock } from "@shared/ui";
+import { SkeletonBlock, useToast } from "@shared/ui";
 
 const localeInfo = getLocales()[0];
 const deviceLocale = localeInfo?.languageTag ?? "en-US";
@@ -362,6 +362,7 @@ export default function IngredientsScreen() {
   const sqlite = useSQLiteContext();
   const database = useMemo(() => createDrizzleClient(sqlite), [sqlite]);
   const { t } = useTranslation();
+  const { showSuccess } = useToast();
   const [ingredients, setIngredients] = useState<IngredientListItem[]>([]);
   const [packagingItems, setPackagingItems] = useState<PackagingItem[]>([]);
   const [libraryView, setLibraryView] = useState<"ingredients" | "packaging">(
@@ -472,6 +473,9 @@ export default function IngredientsScreen() {
       }
       setItemToDelete(null);
       await loadLibrary();
+      showSuccess(
+        t(itemToDelete.kind === "ingredient" ? "ingredients.deleted" : "packaging.deleted"),
+      );
     } catch (deleteFailure) {
       console.error(`Unable to delete ${itemToDelete.kind}.`, deleteFailure);
       setItemToDelete(null);
@@ -485,7 +489,7 @@ export default function IngredientsScreen() {
     } finally {
       setDeletingItemId(null);
     }
-  }, [database, deletingItemId, itemToDelete, loadLibrary, t]);
+  }, [database, deletingItemId, itemToDelete, loadLibrary, showSuccess, t]);
 
   const isIngredientsView = libraryView === "ingredients";
   const visibleCount = isIngredientsView

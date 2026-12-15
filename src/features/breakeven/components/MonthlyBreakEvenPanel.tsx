@@ -30,7 +30,7 @@ import { sharePdfFile, SharingUnavailableError } from '@features/backup';
 import { deleteExpense, listExpenses, saveExpense, type Expense, type ExpenseDraft } from '@features/expenses';
 import { getRecipeWorkspace } from '@features/recipes';
 import { Colors, HERO_BOTTOM } from '@shared/theme';
-import { BottomSheet, Button, SkeletonBlock, TextField } from '@shared/ui';
+import { BottomSheet, Button, SkeletonBlock, TextField, useToast } from '@shared/ui';
 import { eq } from 'drizzle-orm';
 
 import { calculateBreakEvenDishContribution } from '../domain/calculateBreakEvenDishContribution';
@@ -209,6 +209,7 @@ export function MonthlyBreakEvenPanel({ workspace }: { workspace: RecipeWorkspac
   const sqlite = useSQLiteContext();
   const database = useMemo(() => createDrizzleClient(sqlite), [sqlite]);
   const { t } = useTranslation();
+  const { showSuccess } = useToast();
   const initialData = monthlyDataCache.peek(database);
   const initialDaysOpen = initialData
     ? String(initialData.settings.daysOpenPerMonth)
@@ -238,7 +239,6 @@ export function MonthlyBreakEvenPanel({ workspace }: { workspace: RecipeWorkspac
   const [pdfError, setPdfError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [isSavingSettings, setIsSavingSettings] = useState(false);
-  const [isSettingsSaved, setIsSettingsSaved] = useState(false);
 
   const loadData = useCallback(async () => {
     if (!monthlyDataCache.peek(database)) {
@@ -254,7 +254,7 @@ export function MonthlyBreakEvenPanel({ workspace }: { workspace: RecipeWorkspac
       setTargetProfit(loadedTargetProfit);
       setSavedDaysOpen(loadedDaysOpen);
       setSavedTargetProfit(loadedTargetProfit);
-      setIsSettingsSaved(false);
+      
       const preferredChannel = workspace.channels.find((item) => item.id === 'dine-in') ??
         workspace.channels.find((item) => item.isDefault) ??
         workspace.channels[0];
@@ -489,7 +489,7 @@ export function MonthlyBreakEvenPanel({ workspace }: { workspace: RecipeWorkspac
       return;
     }
     setIsSavingSettings(true);
-    setIsSettingsSaved(false);
+    
     setError('');
     try {
       await saveMonthlySettings(database, days, targetMinor);
@@ -500,7 +500,7 @@ export function MonthlyBreakEvenPanel({ workspace }: { workspace: RecipeWorkspac
       setSavedDaysOpen(savedDays);
       setSavedTargetProfit(savedProfit);
       setError('');
-      setIsSettingsSaved(true);
+      showSuccess(t('settings.saved'));
     } catch (saveError) {
       console.error('Unable to save monthly report settings.', saveError);
       setError(t('breakeven.saveError'));
@@ -601,7 +601,7 @@ export function MonthlyBreakEvenPanel({ workspace }: { workspace: RecipeWorkspac
             keyboardType="decimal-pad"
             onChangeText={(value) => {
               setDaysOpen(value);
-              setIsSettingsSaved(false);
+              
             }}
           />
           <TextField
@@ -611,7 +611,7 @@ export function MonthlyBreakEvenPanel({ workspace }: { workspace: RecipeWorkspac
             prefix={workspace.settings.currencyCode}
             onChangeText={(value) => {
               setTargetProfit(formatDecimalInput(value, locale));
-              setIsSettingsSaved(false);
+              
             }}
           />
           <Button
@@ -619,11 +619,6 @@ export function MonthlyBreakEvenPanel({ workspace }: { workspace: RecipeWorkspac
             onPress={() => void saveMonthlyPlanSettings(daysOpen, targetProfit)}
             disabled={isSavingSettings || !hasUnsavedSettings}
           />
-          {isSettingsSaved ? (
-            <Text accessibilityRole="summary" className="font-inter text-sm text-good">
-              {t('settings.saved')}
-            </Text>
-          ) : null}
         </View>
       </View>
 
