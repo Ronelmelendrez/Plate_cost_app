@@ -1,6 +1,5 @@
 import { Decimal } from 'decimal.js';
 import Slider from '@react-native-community/slider';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useMemo, useState } from 'react';
@@ -29,10 +28,12 @@ import { globalSettings, salesPlan as salesPlanTable } from '@core/db/schema';
 import { sharePdfFile, SharingUnavailableError } from '@features/backup';
 import { deleteExpense, listExpenses, saveExpense, type Expense, type ExpenseDraft } from '@features/expenses';
 import { getRecipeWorkspace } from '@features/recipes';
-import { Colors, HERO_BOTTOM } from '@shared/theme';
+import { Colors } from '@shared/theme';
 import { BottomSheet, Button, SkeletonBlock, TextField, useToast } from '@shared/ui';
 import { eq } from 'drizzle-orm';
 
+import { ExpectedMenuMixPanel } from './ExpectedMenuMixPanel';
+import { SectionCard } from './SectionCard';
 import { calculateBreakEvenDishContribution } from '../domain/calculateBreakEvenDishContribution';
 import {
   listAllSalesPlan,
@@ -152,6 +153,36 @@ function expenseTemplates(t: (key: string) => string) {
   }));
 }
 
+function SummaryStat({
+  label,
+  value,
+  divided,
+}: {
+  label: string;
+  value: string;
+  divided?: boolean;
+}) {
+  return (
+    <View
+      className={`min-w-0 flex-1 items-center gap-0.5 px-2 py-2.5 ${
+        divided ? 'border-l border-line' : ''
+      }`}>
+      <Text
+        numberOfLines={1}
+        className="font-inter-semibold text-[10px] uppercase tracking-[0.6px] text-muted">
+        {label}
+      </Text>
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.5}
+        className="font-inter-bold text-[13px] text-ink">
+        {value}
+      </Text>
+    </View>
+  );
+}
+
 function MonthlyBreakEvenSkeleton({ label }: { label: string }) {
   return (
     <View
@@ -162,12 +193,12 @@ function MonthlyBreakEvenSkeleton({ label }: { label: string }) {
       <ScrollView
         className="flex-1"
         contentContainerStyle={{
-          gap: 14,
+          gap: 16,
           paddingHorizontal: 16,
           paddingTop: 16,
           paddingBottom: 28,
         }}>
-        <View className="gap-3 rounded-3xl border border-line bg-surface p-4">
+        <View className="gap-4 rounded-3xl border border-line bg-surface p-4">
           <SkeletonBlock className="h-5 w-1/2 rounded-full" />
           {[0, 1].map((field) => (
             <View key={field} className="gap-2">
@@ -175,14 +206,15 @@ function MonthlyBreakEvenSkeleton({ label }: { label: string }) {
               <SkeletonBlock className="h-12 w-full rounded-xl" />
             </View>
           ))}
+          <SkeletonBlock className="h-12 w-full rounded-2xl" />
         </View>
-        <View className="gap-3 rounded-3xl border border-line bg-surface p-4">
+        <View className="gap-4 rounded-3xl border border-line bg-surface p-4">
           <SkeletonBlock className="h-5 w-2/5 rounded-full" />
           <SkeletonBlock className="h-3 w-3/4 rounded-full" />
-          {[0, 1, 2].map((row) => (
+          {[0, 1].map((row) => (
             <View
               key={row}
-              className="min-h-12 flex-row items-center justify-between gap-3 border-t border-line pt-2">
+              className="min-h-12 flex-row items-center justify-between gap-3 border-t border-line pt-3">
               <SkeletonBlock className="h-4 w-2/5 rounded-full" />
               <SkeletonBlock className="h-4 w-1/4 rounded-full" />
             </View>
@@ -190,13 +222,29 @@ function MonthlyBreakEvenSkeleton({ label }: { label: string }) {
         </View>
         <View className="gap-4 rounded-3xl border border-line bg-surface p-4">
           <SkeletonBlock className="h-5 w-1/2 rounded-full" />
-          <SkeletonBlock className="h-10 w-1/3 rounded-full" />
-          {[0, 1, 2].map((row) => (
-            <View
-              key={row}
-              className="flex-row items-center justify-between gap-3 border-t border-line pt-3">
-              <SkeletonBlock className="h-4 w-1/2 rounded-full" />
-              <SkeletonBlock className="h-4 w-1/4 rounded-full" />
+          <View className="flex-row gap-2">
+            {[0, 1, 2].map((chip) => (
+              <SkeletonBlock key={chip} className="h-10 w-20 rounded-full" />
+            ))}
+          </View>
+        </View>
+        <View className="gap-4 rounded-3xl border border-line bg-surface p-4">
+          <SkeletonBlock className="h-7 w-2/3 rounded-full" />
+          <View className="flex-row rounded-2xl border border-line bg-bg py-2.5">
+            {[0, 1].map((stat) => (
+              <View key={stat} className="min-w-0 flex-1 items-center gap-2">
+                <SkeletonBlock className="h-3 w-2/3 rounded-full" />
+                <SkeletonBlock className="h-4 w-1/2 rounded-full" />
+              </View>
+            ))}
+          </View>
+        </View>
+        <View className="gap-4 rounded-3xl border border-line bg-surface p-4">
+          <SkeletonBlock className="h-5 w-1/3 rounded-full" />
+          {[0, 1].map((slider) => (
+            <View key={slider} className="gap-2">
+              <SkeletonBlock className="h-3 w-3/4 rounded-full" />
+              <SkeletonBlock className="h-6 w-full rounded-full" />
             </View>
           ))}
         </View>
@@ -577,67 +625,52 @@ export function MonthlyBreakEvenPanel({ workspace }: { workspace: RecipeWorkspac
   return (
     <ScrollView
       className="flex-1 bg-bg"
-      contentContainerStyle={{ gap: 14, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 28 }}
+      contentContainerStyle={{ gap: 16, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 28 }}
       keyboardShouldPersistTaps="handled">
-      <View style={{ position: 'relative', gap: 14 }}>
-        <LinearGradient
-          pointerEvents="none"
-          colors={[HERO_BOTTOM, Colors.light.background]}
-          locations={[0.25, 1]}
-          style={{
-            position: 'absolute',
-            top: -16,
-            left: -16,
-            right: -16,
-            height: 140,
-          }}
-        />
-        {error ? <Text accessibilityRole="alert" className="rounded-2xl bg-badSoft p-3 font-inter text-sm text-bad">{error}</Text> : null}
-        <View className="gap-3 rounded-3xl border border-line bg-surface p-4">
-          <Text className="font-inter-bold text-base text-ink">{t('breakeven.settingsTitle')}</Text>
-          <TextField
-            label={t('breakeven.daysOpen')}
-            value={daysOpen}
-            keyboardType="decimal-pad"
-            onChangeText={(value) => {
-              setDaysOpen(value);
-              
-            }}
-          />
-          <TextField
-            label={t('breakeven.targetProfit')}
-            value={targetProfit}
-            keyboardType="decimal-pad"
-            prefix={workspace.settings.currencyCode}
-            onChangeText={(value) => {
-              setTargetProfit(formatDecimalInput(value, locale));
-              
-            }}
-          />
-          <Button
-            label={isSavingSettings ? t('breakeven.saving') : t('settings.save')}
-            onPress={() => void saveMonthlyPlanSettings(daysOpen, targetProfit)}
-            disabled={isSavingSettings || !hasUnsavedSettings}
-          />
+      {error ? (
+        <View className="rounded-2xl border border-line bg-badSoft p-3.5">
+          <Text accessibilityRole="alert" className="font-inter text-[14px] leading-[20px] text-bad">
+            {error}
+          </Text>
         </View>
-      </View>
+      ) : null}
 
-      <View className="gap-3 rounded-3xl border border-line bg-surface p-4">
-        <View className="flex-row items-center justify-between gap-2">
-          <View className="min-w-0 flex-1">
-            <Text className="font-inter-bold text-base text-ink">{t('breakeven.expenses')}</Text>
-            <Text className="mt-1 font-inter text-xs leading-5 text-muted">{t('breakeven.expenseHint')}</Text>
-          </View>
+      <SectionCard title={t('breakeven.settingsTitle')}>
+        <TextField
+          label={t('breakeven.daysOpen')}
+          value={daysOpen}
+          keyboardType="decimal-pad"
+          onChangeText={setDaysOpen}
+        />
+        <TextField
+          label={t('breakeven.targetProfit')}
+          value={targetProfit}
+          keyboardType="decimal-pad"
+          prefix={workspace.settings.currencyCode}
+          onChangeText={(value) => setTargetProfit(formatDecimalInput(value, locale))}
+        />
+        <Button
+          label={isSavingSettings ? t('breakeven.saving') : t('settings.save')}
+          onPress={() => void saveMonthlyPlanSettings(daysOpen, targetProfit)}
+          disabled={isSavingSettings || !hasUnsavedSettings}
+        />
+      </SectionCard>
+
+      <SectionCard
+        title={t('breakeven.expenses')}
+        hint={t('breakeven.expenseHint')}
+        accessory={
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel={t('breakeven.addExpense')}
             onPress={() => openNewExpense()}
-            className="min-h-11 flex-row items-center gap-1 rounded-xl bg-brand px-3">
+            className="min-h-11 shrink-0 flex-row items-center gap-1 rounded-full bg-brand px-3">
             <SymbolView name={{ ios: 'plus', android: 'add', web: 'add' }} tintColor="#FFFFFF" size={16} />
-            <Text className="font-inter-semibold text-sm text-white">{t('breakeven.addExpense')}</Text>
+            <Text className="font-inter-semibold text-[13px] text-white">{t('breakeven.addExpense')}</Text>
           </Pressable>
-        </View>
+        }>
         {expenses.length ? expenses.map((expense) => (
-          <View key={expense.id} className="min-h-14 flex-row items-center gap-2 border-t border-line pt-2">
+          <View key={expense.id} className="min-h-14 flex-row items-center gap-3 border-t border-line pt-3">
             <Pressable
               accessibilityRole="button"
               onPress={() => {
@@ -652,215 +685,239 @@ export function MonthlyBreakEvenPanel({ workspace }: { workspace: RecipeWorkspac
                 setExpenseAmount(minorToAmount(expense.amountMinor, fractionDigits));
                 setExpenseSheetOpen(true);
               }}
-              className="min-w-0 flex-1 flex-row items-center justify-between gap-2">
-              <View className="min-w-0 flex-1">
-              <Text className="font-inter-semibold text-sm text-ink">{expense.name}</Text>
-              <Text className="font-inter text-xs text-muted">{t(`breakeven.frequency.${expense.frequency}`)}</Text>
+              className="min-w-0 flex-1 flex-row items-center justify-between gap-3">
+              <View className="min-w-0 flex-1 gap-0.5">
+                <Text numberOfLines={1} className="font-inter-semibold text-[15px] leading-[20px] text-ink">{expense.name}</Text>
+                <Text className="font-inter text-[12px] leading-[16px] text-muted">{t(`breakeven.frequency.${expense.frequency}`)}</Text>
               </View>
-              <Text className="font-inter-semibold text-sm text-ink">{formatMoney(new Decimal(minorToAmount(expense.amountMinor, fractionDigits)))}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} className="shrink-0 font-inter-semibold text-[14px] text-ink">{formatMoney(new Decimal(minorToAmount(expense.amountMinor, fractionDigits)))}</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={t('breakeven.deleteExpense', { name: expense.name })} hitSlop={8} onPress={() => void deleteExpense(database, expense.id).then(loadData).catch((deleteError: unknown) => {
-              console.error('Unable to delete monthly expense.', deleteError);
-              setError(t('breakeven.saveError'));
-            })}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('breakeven.deleteExpense', { name: expense.name })}
+              hitSlop={8}
+              className="h-11 w-9 items-center justify-center"
+              onPress={() => void deleteExpense(database, expense.id).then(loadData).catch((deleteError: unknown) => {
+                console.error('Unable to delete monthly expense.', deleteError);
+                setError(t('breakeven.saveError'));
+              })}>
               <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} tintColor={Colors.light.bad} size={17} />
             </Pressable>
           </View>
         )) : (
-          <View className="gap-2 border-t border-line pt-3">
-            <Text className="font-inter text-sm leading-5 text-muted">{t('breakeven.noExpenses')}</Text>
+          <View className="gap-3 rounded-2xl border border-line bg-bg p-3">
+            <Text className="font-inter text-[13px] leading-[18px] text-muted">{t('breakeven.noExpenses')}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
               {templates.map((template) => (
-                <Pressable key={template.category} onPress={() => openNewExpense(template.category)} className="min-h-10 items-center justify-center rounded-full border border-line bg-bg px-3">
-                  <Text className="font-inter-semibold text-xs text-brand">{template.name}</Text>
+                <Pressable key={template.category} onPress={() => openNewExpense(template.category)} className="min-h-11 items-center justify-center rounded-full border border-line bg-surface px-3">
+                  <Text className="font-inter-semibold text-[13px] text-brand">{template.name}</Text>
                 </Pressable>
               ))}
             </ScrollView>
           </View>
         )}
-      </View>
+      </SectionCard>
 
       {workspace.channels.length ? (
-        <View className="gap-3 rounded-3xl border border-line bg-surface p-4">
-          <Text className="font-inter-bold text-base text-ink">{t('breakeven.channels')}</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
-            {workspace.channels.map((channel) => (
-              <Pressable key={channel.id} accessibilityRole="button" accessibilityState={{ selected: activeChannel === channel.id }} onPress={() => setActiveChannel(channel.id)} className={`min-h-10 items-center justify-center rounded-full border px-4 ${activeChannel === channel.id ? 'border-brand bg-brand' : 'border-line bg-bg'}`}>
-                <Text className={`font-inter-semibold text-sm ${activeChannel === channel.id ? 'text-white' : 'text-ink'}`}>{channel.name}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-          {activeReport?.invalidUnitDishes.length ? (
-            <View className="gap-1 rounded-2xl border border-line bg-warnSoft p-3.5">
-              <Text className="font-inter-semibold text-sm leading-5 text-ink">
-                {t('breakeven.invalidUnitDishes')}
-              </Text>
-              {activeReport.invalidUnitDishes.map((dish) => (
-                <Pressable
-                  accessibilityRole="button"
-                  key={dish.recipeId}
-                  onPress={() => router.push(`/recipe/${dish.recipeId}`)}
-                  className="min-h-11 justify-center">
-                  <Text className="font-inter-semibold text-sm text-brand">
-                    {t('breakeven.fixDishUnits', { name: dish.name })}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
+        <>
+          <SectionCard title={t('breakeven.channels')}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
+              {workspace.channels.map((channel) => {
+                const selected = activeChannel === channel.id;
+                return (
+                  <Pressable
+                    key={channel.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    onPress={() => setActiveChannel(channel.id)}
+                    className="min-h-11 items-center justify-center rounded-full border px-4 shadow-sm"
+                    style={{
+                      borderColor: selected ? Colors.light.tint : Colors.light.line,
+                      backgroundColor: selected ? Colors.light.tint : Colors.light.background,
+                    }}>
+                    <Text
+                      className="text-[14px]"
+                      style={{
+                        color: selected ? Colors.light.surface : Colors.light.text,
+                        fontFamily: selected ? 'Inter_600SemiBold' : 'Inter_500Medium',
+                      }}>
+                      {channel.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+            {activeReport?.invalidUnitDishes.length ? (
+              <View className="gap-1 rounded-2xl border border-line bg-warnSoft p-3.5">
+                <Text className="font-inter-semibold text-sm leading-5 text-ink">
+                  {t('breakeven.invalidUnitDishes')}
+                </Text>
+                {activeReport.invalidUnitDishes.map((dish) => (
+                  <Pressable
+                    accessibilityRole="button"
+                    key={dish.recipeId}
+                    onPress={() => router.push(`/recipe/${dish.recipeId}`)}
+                    className="min-h-11 justify-center">
+                    <Text className="font-inter-semibold text-sm text-brand">
+                      {t('breakeven.fixDishUnits', { name: dish.name })}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+          </SectionCard>
+
           {expenses.length === 0 || (
             !activeReport?.dishContributions.length && !activeReport?.excludedDishes.length
           ) ? (
-            <View className="items-center gap-2 rounded-2xl bg-bg p-4">
-              <Text className="font-inter-bold text-base text-ink">{t('breakeven.reportEmptyTitle')}</Text>
-              <Text className="text-center font-inter text-sm leading-5 text-muted">{expenses.length === 0
-                ? t('breakeven.reportAddExpense')
-                : activeReport?.invalidUnitDishes.length
-                  ? t('breakeven.reportFixUnits')
-                  : t('breakeven.reportAddPrice')}</Text>
-              {activeReport?.missingPrices ? <Text className="text-center font-inter text-xs text-muted">{t('breakeven.missingPrices', { count: activeReport.missingPrices })}</Text> : null}
-            </View>
+            <SectionCard title={t('breakeven.reportTitle')}>
+              <View className="items-center gap-2 rounded-2xl border border-line bg-bg p-4">
+                <Text className="font-inter-bold text-[16px] leading-[22px] text-ink">{t('breakeven.reportEmptyTitle')}</Text>
+                <Text className="text-center font-inter text-[13px] leading-[18px] text-muted">{expenses.length === 0
+                  ? t('breakeven.reportAddExpense')
+                  : activeReport?.invalidUnitDishes.length
+                    ? t('breakeven.reportFixUnits')
+                    : t('breakeven.reportAddPrice')}</Text>
+                {activeReport?.missingPrices ? <Text className="text-center font-inter text-[12px] leading-[16px] text-muted">{t('breakeven.missingPrices', { count: activeReport.missingPrices })}</Text> : null}
+              </View>
+            </SectionCard>
           ) : activeReport ? (
             <>
-              {channelReports.length > 1 ? (
-                <View className="gap-2">
-                  <Text className="font-inter-semibold text-sm text-ink">{t('breakeven.channelComparison')}</Text>
-                  {channelReports.map((report) => (
-                    <View key={report.channelId} className="flex-row items-center justify-between gap-2 rounded-xl bg-bg px-3 py-2">
-                      <Text className="flex-1 font-inter text-sm text-ink">{report.channelName}</Text>
-                      <Text className="font-inter-bold text-sm text-brand">{report.totalPlates === null ? t('breakeven.impossible') : t('breakeven.plateCount', { count: report.totalPlates })}</Text>
-                    </View>
-                  ))}
-                </View>
-              ) : null}
-              {activeReport.totalPlates === null ? (
-                <View className="gap-2 rounded-2xl bg-badSoft p-4">
-                  <Text className="font-inter-bold text-base text-bad">{t('breakeven.impossible')}</Text>
-                  <Text className="font-inter text-sm leading-5 text-ink">{t('breakeven.nonPositiveContribution')}</Text>
-                </View>
-              ) : (
-                <View className="gap-2 rounded-2xl bg-brandSoft p-4">
-                  <Text className="font-inter-bold text-[22px] leading-7 text-brand">{t('breakeven.headline', { count: activeReport.totalPlates })}</Text>
-                  <Text className="font-inter text-sm leading-5 text-ink">{t('breakeven.fixedCostsSummary', { amount: formatMoney(expenseCost) })}</Text>
-                  <Text className="font-inter text-sm leading-5 text-ink">{t('breakeven.dailyPlates', { count: Math.ceil(activeReport.totalPlates / Math.max(1, daysOpenValue || 26)), days: daysOpenValue || 26 })}</Text>
-                  <Text className="font-inter text-xs leading-5 text-muted">{t('breakeven.contribution', { amount: formatMoney(activeReport.averageContribution) })}</Text>
-                </View>
-              )}
-              {activeReport.assumesEqualSales ? <Text className="font-inter text-xs leading-5 text-muted">{t('breakeven.equalMixHint')}</Text> : null}
-              <View className="gap-2 rounded-2xl border border-line bg-surface p-3">
-                <Text className="font-inter-bold text-sm text-ink">{t('breakeven.whatIf')}</Text>
-                <Text className="font-inter text-xs text-muted">{t('breakeven.utilityIncrease', { percent: utilityIncreasePct })}</Text>
-                <Slider
-                  accessibilityLabel={t('breakeven.utilityIncreaseLabel')}
-                  minimumValue={0}
-                  maximumValue={50}
-                  step={1}
-                  value={utilityIncreasePct}
-                  onValueChange={setUtilityIncreasePct}
-                  minimumTrackTintColor={Colors.light.tint}
-                  maximumTrackTintColor={Colors.light.line}
-                  thumbTintColor={Colors.light.tint}
-                  thumbSize={26}
-                  style={{ height: 44, width: '100%' }}
-                />
-                <Text className="font-inter text-xs text-muted">{t('breakeven.priceIncrease', { amount: formatMoney(new Decimal(priceIncrease)) })}</Text>
-                <Slider
-                  accessibilityLabel={t('breakeven.priceIncreaseLabel')}
-                  minimumValue={0}
-                  maximumValue={20}
-                  step={fractionDigits === 0 ? 1 : 0.1}
-                  value={priceIncrease}
-                  onValueChange={setPriceIncrease}
-                  minimumTrackTintColor={Colors.light.tint}
-                  maximumTrackTintColor={Colors.light.line}
-                  thumbTintColor={Colors.light.tint}
-                  thumbSize={26}
-                  style={{ height: 44, width: '100%' }}
-                />
-                <Text className="font-inter-semibold text-sm text-brand">
-                  {scenarioPlates === null
-                    ? t('breakeven.impossible')
-                    : t('breakeven.whatIfPlates', { count: scenarioPlates })}
-                </Text>
-              </View>
-              {activeReport.excludedDishes.length ? <Text className="font-inter text-xs leading-5 text-warn">{t('breakeven.excludedDishes', { dishes: activeReport.excludedDishes.join(', ') })}</Text> : null}
-              {activeReport.missingPrices ? <Text className="font-inter text-xs leading-5 text-muted">{t('breakeven.missingPrices', { count: activeReport.missingPrices })}</Text> : null}
-              <View className="gap-2">
-                <Text className="font-inter-bold text-base text-ink">{t('breakeven.perExpense')}</Text>
-                {activeReport.expensePlates.map((item) => {
-                  const expense = expenses.find((entry) => entry.id === item.expenseId);
-                  if (!expense) return null;
-                  return (
-                    <View key={expense.id} className="flex-row items-center justify-between gap-2 border-b border-line py-2">
-                      <View className="min-w-0 flex-1">
-                        <Text className="font-inter text-sm text-ink">{expense.name}</Text>
-                        <Text className="font-inter text-xs text-muted">{formatMoney(expenseMonthlyAmount(expense, fractionDigits, daysOpenValue || 26))}</Text>
-                      </View>
-                      <Text className="font-inter-semibold text-sm text-brand">{item.plates === null ? '—' : t('breakeven.plateCount', { count: item.plates })}</Text>
-                    </View>
-                  );
-                })}
-              </View>
-              <View className="gap-3">
-                <Text className="font-inter-bold text-base text-ink">{t('breakeven.menuMix')}</Text>
-                {activeReport.dishContributions.map((dish) => {
-                  const plan = salesPlan.find((row) => row.recipeId === dish.id && row.channelId === activeChannel);
-                  const draftKey = `${activeChannel}:${dish.id}`;
-                  return (
-                    <View key={dish.id} className="gap-2 border-b border-line py-2">
-                      <Pressable accessibilityRole="button" onPress={() => router.push(`/recipe/${dish.id}`)} className="min-h-11 justify-center">
-                        <Text numberOfLines={1} className="font-inter-semibold text-sm text-ink">{dish.name}</Text>
-                        <Text className="font-inter text-xs text-muted">{formatMoney(dish.contribution)} {t('breakeven.contributionUnit')}</Text>
-                      </Pressable>
-                      <View className="flex-row gap-2">
-                        <View className="min-w-0 flex-1">
-                          <TextField label={t('breakeven.shareLabel', { name: dish.name })} value={shareDraft[draftKey] ?? plan?.sharePct ?? ''} placeholder={t('breakeven.sharePlaceholder')} suffix="%" keyboardType="decimal-pad" onChangeText={(value) => {
-                            const nextValue = formatDecimalInput(value, locale);
-                            setShareDraft((current) => ({ ...current, [draftKey]: nextValue }));
-                          }} onBlur={() => void saveMix(
-                            dish.id,
-                            shareDraft[draftKey] ?? plan?.sharePct ?? '',
-                            expectedSalesDraft[draftKey] ?? '',
-                          )} />
+              <SectionCard title={t('breakeven.reportTitle')}>
+                {channelReports.length > 1 ? (
+                  <View className="gap-2">
+                    <Text className="font-inter-semibold text-[15px] text-ink">{t('breakeven.channelComparison')}</Text>
+                    <View className="overflow-hidden rounded-2xl border border-line bg-bg">
+                      {channelReports.map((report, index) => (
+                        <View key={report.channelId} className={`min-h-12 flex-row items-center justify-between gap-3 px-3 ${index > 0 ? 'border-t border-line' : ''}`}>
+                          <Text numberOfLines={1} className="flex-1 font-inter text-[14px] text-ink">{report.channelName}</Text>
+                          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} className="shrink-0 font-inter-bold text-[13px] text-brand">{report.totalPlates === null ? t('breakeven.impossible') : t('breakeven.plateCount', { count: report.totalPlates })}</Text>
                         </View>
-                        <View className="min-w-0 flex-1">
-                          <TextField
-                            label={t('breakeven.expectedSalesLabel', { name: dish.name })}
-                            value={expectedSalesDraft[draftKey] ?? ''}
-                            placeholder="—"
-                            keyboardType="decimal-pad"
-                            onChangeText={(value) => setExpectedSalesDraft((current) => ({ ...current, [draftKey]: value }))}
-                            onBlur={() => void saveMix(
-                              dish.id,
-                              shareDraft[draftKey] ?? plan?.sharePct ?? '',
-                              expectedSalesDraft[draftKey] ?? '',
-                            )}
-                          />
-                        </View>
-                      </View>
+                      ))}
                     </View>
-                  );
-                })}
-              </View>
-              {hasMonthlyWages && hasRecipeLabor ? (
-                <Text className="rounded-xl bg-warnSoft p-3 font-inter text-xs leading-5 text-ink">
-                  {t('breakeven.wagesWarning')}
-                </Text>
-              ) : null}
-              {activeReport.expectedProfit !== null ? (
-                <View className={`rounded-2xl p-3 ${activeReport.expectedProfit.gte(0) ? 'bg-goodSoft' : 'bg-warnSoft'}`}>
-                  <Text className="font-inter-semibold text-sm leading-5 text-ink">{t(activeReport.expectedProfit.gte(0) ? 'breakeven.expectedProfit' : 'breakeven.expectedGap', {
-                    plates: activeReport.expectedPlates,
-                    amount: formatMoney(activeReport.expectedProfit.abs()),
-                  })}</Text>
+                  </View>
+                ) : null}
+                {activeReport.totalPlates === null ? (
+                  <View className="gap-2 rounded-2xl border border-line bg-badSoft p-4">
+                    <Text className="font-inter-bold text-[16px] leading-[22px] text-bad">{t('breakeven.impossible')}</Text>
+                    <Text className="font-inter text-[13px] leading-[18px] text-ink">{t('breakeven.nonPositiveContribution')}</Text>
+                  </View>
+                ) : (
+                  <View className="gap-3">
+                    <View className="gap-2 rounded-2xl bg-brandSoft p-4">
+                      <Text className="font-inter-extrabold text-[22px] leading-[28px] text-brand">{t('breakeven.headline', { count: activeReport.totalPlates })}</Text>
+                      <Text className="font-inter text-[14px] leading-[20px] text-ink">{t('breakeven.dailyPlates', { count: Math.ceil(activeReport.totalPlates / Math.max(1, daysOpenValue || 26)), days: daysOpenValue || 26 })}</Text>
+                    </View>
+                    <View className="flex-row rounded-2xl border border-line bg-bg">
+                      <SummaryStat label={t('breakeven.fixedCosts')} value={formatMoney(expenseCost)} />
+                      <SummaryStat divided label={t('breakeven.contributionUnit')} value={formatMoney(activeReport.averageContribution)} />
+                    </View>
+                  </View>
+                )}
+                {activeReport.assumesEqualSales ? <Text className="font-inter text-[12px] leading-[16px] text-muted">{t('breakeven.equalMixHint')}</Text> : null}
+                {activeReport.excludedDishes.length ? (
+                  <Text className="rounded-2xl border border-line bg-warnSoft p-3 font-inter text-[12px] leading-[16px] text-warn">{t('breakeven.excludedDishes', { dishes: activeReport.excludedDishes.join(', ') })}</Text>
+                ) : null}
+                {activeReport.missingPrices ? (
+                  <Text className="font-inter text-[12px] leading-[16px] text-muted">{t('breakeven.missingPrices', { count: activeReport.missingPrices })}</Text>
+                ) : null}
+                {hasMonthlyWages && hasRecipeLabor ? (
+                  <Text className="rounded-2xl border border-line bg-warnSoft p-3 font-inter text-[12px] leading-[16px] text-ink">
+                    {t('breakeven.wagesWarning')}
+                  </Text>
+                ) : null}
+                {activeReport.expectedProfit !== null ? (
+                  <View className={`rounded-2xl border border-line p-3 ${activeReport.expectedProfit.gte(0) ? 'bg-goodSoft' : 'bg-warnSoft'}`}>
+                    <Text className="font-inter-semibold text-[13px] leading-[18px] text-ink">{t(activeReport.expectedProfit.gte(0) ? 'breakeven.expectedProfit' : 'breakeven.expectedGap', {
+                      plates: activeReport.expectedPlates,
+                      amount: formatMoney(activeReport.expectedProfit.abs()),
+                    })}</Text>
+                  </View>
+                ) : null}
+                <Text className="font-inter text-[12px] leading-[16px] text-muted">{t('breakeven.disclaimer')}</Text>
+                {pdfError ? <Text accessibilityRole="alert" className="font-inter text-[13px] text-bad">{pdfError}</Text> : null}
+                <Button label={t('breakeven.shareReport')} variant="secondary" onPress={() => void shareReport()} />
+              </SectionCard>
+
+              <SectionCard title={t('breakeven.whatIf')}>
+                <View className="gap-2 rounded-2xl border border-line bg-bg p-4">
+                  <Text className="font-inter text-[12px] leading-[16px] text-muted">{t('breakeven.utilityIncrease', { percent: utilityIncreasePct })}</Text>
+                  <Slider
+                    accessibilityLabel={t('breakeven.utilityIncreaseLabel')}
+                    minimumValue={0}
+                    maximumValue={50}
+                    step={1}
+                    value={utilityIncreasePct}
+                    onValueChange={setUtilityIncreasePct}
+                    minimumTrackTintColor={Colors.light.tint}
+                    maximumTrackTintColor={Colors.light.line}
+                    thumbTintColor={Colors.light.tint}
+                    thumbSize={26}
+                    style={{ height: 44, width: '100%' }}
+                  />
+                  <Text className="font-inter text-[12px] leading-[16px] text-muted">{t('breakeven.priceIncrease', { amount: formatMoney(new Decimal(priceIncrease)) })}</Text>
+                  <Slider
+                    accessibilityLabel={t('breakeven.priceIncreaseLabel')}
+                    minimumValue={0}
+                    maximumValue={20}
+                    step={fractionDigits === 0 ? 1 : 0.1}
+                    value={priceIncrease}
+                    onValueChange={setPriceIncrease}
+                    minimumTrackTintColor={Colors.light.tint}
+                    maximumTrackTintColor={Colors.light.line}
+                    thumbTintColor={Colors.light.tint}
+                    thumbSize={26}
+                    style={{ height: 44, width: '100%' }}
+                  />
+                  <Text className="font-inter-semibold text-[14px] text-brand">
+                    {scenarioPlates === null
+                      ? t('breakeven.impossible')
+                      : t('breakeven.whatIfPlates', { count: scenarioPlates })}
+                  </Text>
                 </View>
-              ) : null}
-              <Text className="font-inter text-xs leading-5 text-muted">{t('breakeven.disclaimer')}</Text>
-              {pdfError ? <Text accessibilityRole="alert" className="font-inter text-sm text-bad">{pdfError}</Text> : null}
-              <Button label={t('breakeven.shareReport')} variant="secondary" onPress={() => void shareReport()} />
+              </SectionCard>
+
+              <SectionCard title={t('breakeven.perExpense')}>
+                <View className="overflow-hidden rounded-2xl border border-line bg-bg">
+                  {activeReport.expensePlates.map((item, index) => {
+                    const expense = expenses.find((entry) => entry.id === item.expenseId);
+                    if (!expense) return null;
+                    return (
+                      <View key={expense.id} className={`min-h-14 flex-row items-center justify-between gap-3 px-3 ${index > 0 ? 'border-t border-line' : ''}`}>
+                        <View className="min-w-0 flex-1 gap-0.5">
+                          <Text numberOfLines={1} className="font-inter text-[14px] text-ink">{expense.name}</Text>
+                          <Text className="font-inter text-[12px] text-muted">{formatMoney(expenseMonthlyAmount(expense, fractionDigits, daysOpenValue || 26))}</Text>
+                        </View>
+                        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} className="shrink-0 font-inter-semibold text-[13px] text-brand">{item.plates === null ? '—' : t('breakeven.plateCount', { count: item.plates })}</Text>
+                      </View>
+                    );
+                  })}
+                </View>
+              </SectionCard>
+
+              <ExpectedMenuMixPanel
+                key={activeChannel}
+                dishes={activeReport.dishContributions}
+                salesPlan={salesPlan}
+                channelId={activeChannel}
+                currency={currency}
+                locale={locale}
+                shareDraft={shareDraft}
+                expectedDraft={expectedSalesDraft}
+                onChangeShare={(recipeId, value) =>
+                  setShareDraft((current) => ({ ...current, [recipeId]: value }))
+                }
+                onChangeExpected={(recipeId, value) =>
+                  setExpectedSalesDraft((current) => ({ ...current, [recipeId]: value }))
+                }
+                onSave={(recipeId, share, expected) =>
+                  void saveMix(recipeId, share, expected)
+                }
+                onOpenDish={(recipeId) => router.push(`/recipe/${recipeId}`)}
+              />
             </>
           ) : null}
-        </View>
+        </>
       ) : null}
 
       <BottomSheet
