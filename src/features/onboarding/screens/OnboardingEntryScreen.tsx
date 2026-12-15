@@ -9,11 +9,6 @@ import { createDrizzleClient } from '@core/db/client';
 import { isOnboardingCompleted } from '../data/onboardingRepository';
 import { AppSplashScreen } from '@shared/ui';
 
-// TEMP (testing): force the onboarding flow on every launch, skipping the
-// "has this user completed onboarding?" check. Set back to false for normal
-// behavior.
-const FORCE_ONBOARDING = true;
-
 export default function OnboardingEntryScreen() {
   const sqlite = useSQLiteContext();
   const database = useMemo(() => createDrizzleClient(sqlite), [sqlite]);
@@ -22,10 +17,6 @@ export default function OnboardingEntryScreen() {
 
   const routeToFirstScreen = useCallback(async () => {
     try {
-      if (FORCE_ONBOARDING) {
-        router.replace('/onboarding');
-        return;
-      }
       const completed = await isOnboardingCompleted(database);
       router.replace(completed ? '/(tabs)' : '/onboarding');
     } catch (error) {
