@@ -11,6 +11,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { SQLiteProvider } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import 'react-native-reanimated';
 
 import '@shared/i18n';
@@ -44,11 +45,13 @@ export default function RootLayout() {
 
   return (
     <View style={{ flex: 1 }}>
-      <SQLiteProvider databaseName="platecost.db" onInit={handleDatabaseInit}>
-        <ThemeProvider value={DefaultTheme}>
-          <Stack screenOptions={{ headerShown: false }} />
-        </ThemeProvider>
-      </SQLiteProvider>
+      <SafeAreaProvider>
+        <SQLiteProvider databaseName="platecost.db" onInit={handleDatabaseInit}>
+          <ThemeProvider value={DefaultTheme}>
+            <Stack screenOptions={{ headerShown: false }} />
+          </ThemeProvider>
+        </SQLiteProvider>
+      </SafeAreaProvider>
       {/* Expo Go cannot render the native splash screen, so show a matching
           in-app one until fonts and the database are ready. */}
       <AppSplashScreen visible={!isReady} />

@@ -175,13 +175,21 @@ export default function AnalyticsScreen() {
                     name: channel.name,
                   })}
                   onPress={() => setSelectedChannelId(channel.id)}
-                  className={`min-h-11 items-center justify-center rounded-full border px-4 ${
-                    selected ? 'border-brand bg-brand shadow-sm' : 'border-line bg-surface'
-                  }`}>
+                  // shadow-sm must stay unconditional: it sets CSS variables, and
+                  // adding it after mount triggers a NativeWind upgrade whose
+                  // dev warning crashes on this screen's props. Selected
+                  // colors go in `style` instead (same pattern as Dashboard).
+                  className="min-h-11 items-center justify-center rounded-full border px-4 shadow-sm"
+                  style={{
+                    borderColor: selected ? Colors.light.tint : Colors.light.line,
+                    backgroundColor: selected ? Colors.light.tint : Colors.light.surface,
+                  }}>
                   <Text
-                    className={`text-[14px] ${
-                      selected ? 'font-inter-semibold text-white' : 'font-inter-medium text-ink'
-                    }`}>
+                    className="text-[14px]"
+                    style={{
+                      color: selected ? Colors.light.surface : Colors.light.text,
+                      fontFamily: selected ? 'Inter_600SemiBold' : 'Inter_500Medium',
+                    }}>
                     {channel.name}
                   </Text>
                 </Pressable>
