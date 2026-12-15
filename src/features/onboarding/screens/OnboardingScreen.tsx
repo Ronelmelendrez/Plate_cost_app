@@ -40,7 +40,7 @@ import {
   type StarterIngredientTemplate,
 } from '../data/starterTemplates';
 import { getMarginStatus, type MarginStatus } from '@features/dashboard';
-import { Button, TextField } from '@shared/ui';
+import { Button, CurrencySelect, TextField } from '@shared/ui';
 import { Colors, HERO_GRADIENT, HERO_TOP } from '@shared/theme';
 
 type ChannelSummary = {
@@ -180,18 +180,15 @@ export default function OnboardingScreen() {
     setSettings((current) => (current ? { ...current, ...patch } : current));
   };
 
-  const updateCurrency = (value: string) => {
+  const updateCurrency = (currencyCode: string) => {
     if (!settings) {
       return;
     }
-    const currencyCode = value.toUpperCase().slice(0, 3);
     const hasEnteredPrices =
       Object.values(ingredientPrices).some(Boolean) || Boolean(sellingPrice);
     updateSettings({
       currencyCode,
-      ...(/^[A-Z]{3}$/.test(currencyCode)
-        ? { roundingRule: getDefaultRoundingRule(currencyCode, settings.locale) }
-        : {}),
+      roundingRule: getDefaultRoundingRule(currencyCode, settings.locale),
     });
     if (currencyCode !== settings.currencyCode && hasEnteredPrices) {
       setIngredientPrices({});
@@ -574,10 +571,11 @@ export default function OnboardingScreen() {
                 {t('onboarding.languageValue')}
               </Text>
             </View>
-            <TextField
+            <CurrencySelect
               label={t('onboarding.currency')}
               value={settings.currencyCode}
-              onChangeText={updateCurrency}
+              onChange={updateCurrency}
+              locale={settings.locale}
               helperText={t('onboarding.currencyHelp')}
               accessibilityLabel={t('onboarding.currency')}
             />

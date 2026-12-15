@@ -28,7 +28,7 @@ import {
   type SalesChannelDraft,
 } from '../data/settingsRepository';
 import { ChannelSettingsRow } from '../components/ChannelSettingsRow';
-import { Button, SkeletonBlock, TextField } from '@shared/ui';
+import { Button, CurrencySelect, SkeletonBlock, TextField } from '@shared/ui';
 import { HERO_GRADIENT, HERO_TOP } from '@shared/theme';
 
 function SectionCard({
@@ -235,16 +235,13 @@ export default function SettingsScreen() {
     setSettings((current) => (current ? { ...current, ...patch } : current));
   };
 
-  const updateCurrencyCode = (value: string) => {
+  const updateCurrencyCode = (currencyCode: string) => {
     if (!settings) {
       return;
     }
-    const currencyCode = value.toUpperCase().slice(0, 3);
     updateSettings({
       currencyCode,
-      ...(/^[A-Z]{3}$/.test(currencyCode)
-        ? { roundingRule: getDefaultRoundingRule(currencyCode, settings.locale) }
-        : {}),
+      roundingRule: getDefaultRoundingRule(currencyCode, settings.locale),
     });
   };
 
@@ -450,10 +447,11 @@ export default function SettingsScreen() {
             </SectionCard>
 
             <SectionCard title={t('settings.currency')}>
-              <TextField
+              <CurrencySelect
                 label={t('settings.currencyCode')}
                 value={settings.currencyCode}
-                onChangeText={updateCurrencyCode}
+                onChange={updateCurrencyCode}
+                locale={settings.locale}
                 helperText={t('settings.currencyHelp')}
                 accessibilityLabel={t('settings.currencyCode')}
               />

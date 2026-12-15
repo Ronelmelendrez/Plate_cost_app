@@ -382,7 +382,7 @@ export const en = {
     targetMargin: 'Target margin',
     currency: 'Currency',
     currencyCode: 'Currency code',
-    currencyHelp: 'Use a 3-letter code, such as USD, EUR, or PHP.',
+    currencyHelp: 'Choose the currency you pay suppliers and charge customers in.',
     currencyWarning:
       'Currency changes do not use exchange rates. Review existing prices after changing this.',
     unitSystem: 'Unit system',
