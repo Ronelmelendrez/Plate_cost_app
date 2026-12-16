@@ -14,7 +14,8 @@ import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import 'react-native-reanimated';
 
-import '@shared/i18n';
+import i18n from '@shared/i18n';
+import { isAppLanguage } from '@shared/i18n/languages';
 import { AppSplashScreen, ToastProvider } from '@shared/ui';
 import { migrateDbIfNeeded } from '@core/db/migrations';
 
@@ -37,6 +38,12 @@ export default function RootLayout() {
   // init effect whenever the onInit reference changes.
   const handleDatabaseInit = useCallback(async (db: SQLiteDatabase) => {
     await migrateDbIfNeeded(db);
+    const settings = await db.getFirstAsync<{ appLanguage: string }>(
+      'SELECT app_language AS appLanguage FROM global_settings WHERE id = 1',
+    );
+    if (isAppLanguage(settings?.appLanguage)) {
+      await i18n.changeLanguage(settings.appLanguage);
+    }
     setDbReady(true);
   }, []);
 

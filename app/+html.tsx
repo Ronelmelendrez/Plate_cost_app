@@ -12,6 +12,8 @@ export default function Root({ children }: { children: ReactNode }) {
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+        <meta httpEquiv="Cross-Origin-Embedder-Policy" content="credentialless" />
+        <meta httpEquiv="Cross-Origin-Opener-Policy" content="same-origin" />
 
         {/*
           Disable body scrolling on web. This makes ScrollView components work closer to how they do on native.

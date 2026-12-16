@@ -1,0 +1,13 @@
+diff --git a/node_modules/metro/src/node-haste/DependencyGraph/createFileMap.js b/node_modules/metro/src/node-haste/DependencyGraph/createFileMap.js
+index 3ae4518..a3198d0 100644
+--- a/node_modules/metro/src/node-haste/DependencyGraph/createFileMap.js
++++ b/node_modules/metro/src/node-haste/DependencyGraph/createFileMap.js
+@@ -99,7 +99,7 @@ function createFileMap(config, options) {
+         })),
+     perfLoggerFactory: config.unstable_perfLoggerFactory,
+     computeSha1: !config.watcher.unstable_lazySha1,
+-    enableSymlinks: true,
++    enableSymlinks: false,
+     extensions: Array.from(
+       new Set([
+         ...config.resolver.sourceExts,

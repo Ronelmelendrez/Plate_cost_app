@@ -1,0 +1,43 @@
+diff --git a/node_modules/@expo/metro-file-map/build/crawlers/node/index.js b/node_modules/@expo/metro-file-map/build/crawlers/node/index.js
+index c9043cd..0131e04 100644
+--- a/node_modules/@expo/metro-file-map/build/crawlers/node/index.js
++++ b/node_modules/@expo/metro-file-map/build/crawlers/node/index.js
+@@ -156,14 +156,30 @@ function find(options) {
+                         _fs().lstat(file, (err, stat)=>{
+                             activeCalls--;
+                             if (!err && stat) {
+-                                result.set(childNormal, [
+-                                    stat.mtime.getTime(),
+-                                    stat.size,
+-                                    0,
+-                                    null,
+-                                    isSymbolicLink ? 1 : 0,
+-                                    null
+-                                ]);
++                                const actualIsSymbolicLink = stat.isSymbolicLink();
++                                if (actualIsSymbolicLink && includeSymlinks) {
++                                    result.set(childNormal, [
++                                        stat.mtime.getTime(),
++                                        stat.size,
++                                        0,
++                                        null,
++                                        1,
++                                        null
++                                    ]);
++                                } else if (!actualIsSymbolicLink && stat.isDirectory()) {
++                                    if (!ignore(childNormal)) {
++                                        search(file, childNormal, isWithinRoot || childNormal === '');
++                                    }
++                                } else if (!actualIsSymbolicLink && stat.isFile() && exts.has(_path().extname(file).substr(1))) {
++                                    result.set(childNormal, [
++                                        stat.mtime.getTime(),
++                                        stat.size,
++                                        0,
++                                        null,
++                                        0,
++                                        null
++                                    ]);
++                                }
+                             }
+                             resolveIfDone();
+                         });
