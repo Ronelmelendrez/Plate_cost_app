@@ -49,6 +49,7 @@ type RecipeChannelPrice = typeof recipeChannelPrices.$inferSelect;
 export interface BackupGlobalSettings {
   id: 1;
   locale: string;
+  app_language: 'en' | 'tl';
   currency_code: string;
   unit_system: 'metric' | 'us';
   cup_ml: string;
@@ -460,6 +461,7 @@ function parseGlobalSettings(value: unknown): BackupGlobalSettings {
   return {
     id: 1,
     locale,
+    app_language: enumValue(row.app_language ?? 'en', ['en', 'tl']),
     currency_code: currencyCode,
     unit_system: enumValue(row.unit_system, ['metric', 'us']),
     cup_ml: decimalStringValue(row.cup_ml, 0, 2000, true),

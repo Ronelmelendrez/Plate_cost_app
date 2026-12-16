@@ -391,6 +391,10 @@ export const en = {
   settings: {
     title: 'Settings',
     subtitle: 'Currency, tax, sales channels, and backups.',
+    language: 'App language',
+    languageHint: 'Choose the language used throughout the app.',
+    english: 'English',
+    tagalog: 'Tagalog',
     loading: 'Loading settings…',
     costing: 'Costs',
     wasteBuffer: 'Waste buffer',

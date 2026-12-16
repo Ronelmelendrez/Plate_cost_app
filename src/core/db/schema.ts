@@ -9,6 +9,7 @@ import {
   RECIPE_YIELD_UNITS,
 } from '@core/costing/units';
 import { PRICE_ROUNDING_RULES } from '@core/costing/suggestedPrice';
+import { APP_LANGUAGE_CODES } from '@shared/i18n/languages';
 
 const uuidDefault = sql`(lower(hex(randomblob(16))))`;
 
@@ -140,6 +141,9 @@ export const recipeItems = sqliteTable(
 export const globalSettings = sqliteTable('global_settings', {
   id: integer('id').primaryKey().notNull().default(1),
   locale: text('locale').notNull().default('en-US'),
+  appLanguage: text('app_language', { enum: [...APP_LANGUAGE_CODES] })
+    .notNull()
+    .default('en'),
   currencyCode: text('currency_code').notNull().default('USD'),
   unitSystem: text('unit_system', { enum: ['metric', 'us'] }).notNull().default('metric'),
   cupMl: text('cup_ml').notNull().default('240'),

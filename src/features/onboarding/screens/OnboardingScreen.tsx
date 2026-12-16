@@ -40,6 +40,7 @@ import {
   type StarterIngredientTemplate,
 } from '../data/starterTemplates';
 import { getMarginStatus, type MarginStatus } from '@features/dashboard';
+import { APP_LANGUAGES } from '@shared/i18n/languages';
 import { Button, CurrencySelect, TextField } from '@shared/ui';
 import { Colors, HERO_GRADIENT, HERO_TOP } from '@shared/theme';
 
@@ -120,6 +121,9 @@ export default function OnboardingScreen() {
   );
   const currencyCode = settings?.currencyCode ?? 'USD';
   const locale = settings?.locale ?? 'en-US';
+  const languageLabelKey =
+    APP_LANGUAGES.find((language) => language.code === (settings?.appLanguage ?? 'en'))?.labelKey ??
+    'settings.english';
   const fractionDigits = /^[A-Z]{3}$/.test(currencyCode)
     ? currencyFractionDigits(currencyCode, locale)
     : 2;
@@ -138,6 +142,7 @@ export default function OnboardingScreen() {
       const savedChannels = await listSalesChannels(database);
       setSettings({
         locale: currentSettings.locale,
+        appLanguage: currentSettings.appLanguage,
         currencyCode: currentSettings.currencyCode,
         unitSystem: currentSettings.unitSystem,
         cupMl: currentSettings.cupMl,
@@ -568,7 +573,7 @@ export default function OnboardingScreen() {
                 {t('onboarding.language')}
               </Text>
               <Text className="font-inter-semibold text-[15px] text-ink">
-                {t('onboarding.languageValue')}
+                {t(languageLabelKey)}
               </Text>
             </View>
             <CurrencySelect

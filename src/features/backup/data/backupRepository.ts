@@ -65,6 +65,7 @@ export async function createBackup(database: AppDatabase): Promise<BackupV2> {
         global_settings: {
           id: 1,
           locale: settings.locale,
+          app_language: settings.appLanguage,
           currency_code: settings.currencyCode,
           unit_system: settings.unitSystem,
           cup_ml: settings.cupMl,
@@ -127,6 +128,7 @@ export async function mergeBackup(
       .values({
         id: backup.tables.global_settings.id,
         locale: backup.tables.global_settings.locale,
+        appLanguage: backup.tables.global_settings.app_language,
         currencyCode: backup.tables.global_settings.currency_code,
         unitSystem: backup.tables.global_settings.unit_system,
         cupMl: backup.tables.global_settings.cup_ml,

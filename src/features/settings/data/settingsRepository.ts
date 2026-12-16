@@ -12,6 +12,7 @@ import {
 } from '@core/costing/suggestedPrice';
 import type { AppDatabase } from '@core/db/client';
 import { channels, globalSettings } from '@core/db/schema';
+import { languageFromLocale } from '@shared/i18n/languages';
 
 export type AppSettings = typeof globalSettings.$inferSelect;
 export type SalesChannel = typeof channels.$inferSelect;
@@ -19,6 +20,7 @@ export type SalesChannel = typeof channels.$inferSelect;
 export type AppSettingsDraft = Pick<
   AppSettings,
   | 'locale'
+  | 'appLanguage'
   | 'currencyCode'
   | 'unitSystem'
   | 'cupMl'
@@ -127,6 +129,9 @@ export async function getAppSettings(database: AppDatabase) {
   const currencyCode = settings.isInitialized
     ? settings.currencyCode
     : (deviceLocale?.currencyCode ?? 'USD');
+  const appLanguage = settings.isInitialized
+    ? settings.appLanguage
+    : languageFromLocale(deviceLocale?.languageTag ?? 'en-US');
   const measurementSystem = deviceLocale?.measurementSystem;
   const unitSystem =
     measurementSystem === 'us' || measurementSystem === 'uk' ? 'us' : 'metric';
@@ -141,6 +146,7 @@ export async function getAppSettings(database: AppDatabase) {
         ? {}
         : {
             locale,
+            appLanguage,
             currencyCode,
             unitSystem,
             cupMl: measurementDefaults.cupMl,

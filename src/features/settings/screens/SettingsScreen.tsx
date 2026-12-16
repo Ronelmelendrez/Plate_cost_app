@@ -6,6 +6,9 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import i18n from '@shared/i18n';
+import { APP_LANGUAGES } from '@shared/i18n/languages';
+
 import { createDrizzleClient } from '@core/db/client';
 import { currencyFractionDigits, formatDecimalInput } from '@core/costing/money';
 import {
@@ -188,6 +191,7 @@ export default function SettingsScreen() {
       ]);
       const draft: AppSettingsDraft = {
         locale: storedSettings.locale,
+        appLanguage: storedSettings.appLanguage,
         currencyCode: storedSettings.currencyCode,
         unitSystem: storedSettings.unitSystem,
         cupMl: storedSettings.cupMl,
@@ -203,6 +207,13 @@ export default function SettingsScreen() {
             : storedSettings.roundingRule,
       };
       setSettings(draft);
+      // Only switch when the stored language actually differs. Calling
+      // changeLanguage() unconditionally emits `languageChanged` every time,
+      // which gives every useTranslation() hook a new `t`, recreating this
+      // callback and re-triggering the useFocusEffect below in a loop.
+      if (i18n.language !== storedSettings.appLanguage) {
+        await i18n.changeLanguage(storedSettings.appLanguage);
+      }
       setSavedCurrencyCode(storedSettings.currencyCode);
       setChannels(
         storedChannels.map((channel) => ({
@@ -276,6 +287,7 @@ export default function SettingsScreen() {
     setFormError('');
     try {
       await saveSettings(database, settings, drafts);
+      await i18n.changeLanguage(settings.appLanguage);
       await loadSettings();
       showSuccess(t('settings.saved'));
     } catch (error) {
@@ -399,6 +411,32 @@ export default function SettingsScreen() {
                 </Text>
               </View>
             ) : null}
+            <SectionCard title={t('settings.language')} hint={t('settings.languageHint')}>
+              <View className="flex-row gap-2">
+                {APP_LANGUAGES.map(({ code, labelKey }) => {
+                  const selected = settings.appLanguage === code;
+                  return (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      accessibilityLabel={t(labelKey)}
+                      onPress={() => updateSettings({ appLanguage: code })}
+                      key={code}
+                      className={`min-h-12 flex-1 items-center justify-center rounded-2xl border px-3 ${
+                        selected ? 'border-brand bg-brandSoft' : 'border-line bg-bg'
+                      }`}>
+                      <Text
+                        className={`font-inter-semibold text-[15px] ${
+                          selected ? 'text-brand' : 'text-ink'
+                        }`}>
+                        {t(labelKey)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </SectionCard>
+
             <SectionCard title={t('settings.costing')}>
               <TextField
                 label={t('settings.wasteBuffer')}

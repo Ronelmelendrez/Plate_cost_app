@@ -12,7 +12,7 @@ import {
   type LegacyRecipeRow,
 } from './packagingMigration';
 
-const DATABASE_VERSION = 11;
+const DATABASE_VERSION = 12;
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase) {
   await db.execAsync('PRAGMA foreign_keys = ON;');
@@ -498,5 +498,16 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
       `);
     });
     currentVersion = 11;
+  }
+
+  if (currentVersion < 12) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        ALTER TABLE global_settings
+          ADD COLUMN app_language TEXT NOT NULL DEFAULT 'en';
+        PRAGMA user_version = 12;
+      `);
+    });
+    currentVersion = 12;
   }
 }
