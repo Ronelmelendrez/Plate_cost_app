@@ -1,5 +1,6 @@
 export { AppSplashScreen } from './AppSplashScreen';
 export { Button } from './Button';
+export { ConfirmationDialog } from './ConfirmationDialog';
 export { CurrencySelect } from './CurrencySelect';
 export { BottomSheet } from './BottomSheet';
 export { SkeletonBlock } from './SkeletonBlock';

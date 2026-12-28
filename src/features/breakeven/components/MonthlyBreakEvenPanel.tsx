@@ -29,7 +29,14 @@ import { sharePdfFile, SharingUnavailableError } from '@features/backup';
 import { deleteExpense, listExpenses, saveExpense, type Expense, type ExpenseDraft } from '@features/expenses';
 import { getRecipeWorkspace } from '@features/recipes';
 import { Colors } from '@shared/theme';
-import { BottomSheet, Button, SkeletonBlock, TextField, useToast } from '@shared/ui';
+import {
+  BottomSheet,
+  Button,
+  ConfirmationDialog,
+  SkeletonBlock,
+  TextField,
+  useToast,
+} from '@shared/ui';
 import { eq } from 'drizzle-orm';
 
 import { ExpectedMenuMixPanel } from './ExpectedMenuMixPanel';
@@ -282,6 +289,7 @@ export function MonthlyBreakEvenPanel({ workspace }: { workspace: RecipeWorkspac
   const [priceIncrease, setPriceIncrease] = useState(0);
   const [activeChannel, setActiveChannel] = useState('');
   const [editingExpense, setEditingExpense] = useState<ExpenseDraft>();
+  const [expenseToDelete, setExpenseToDelete] = useState<Expense | null>(null);
   const [isExpenseSheetOpen, setExpenseSheetOpen] = useState(false);
   const [error, setError] = useState('');
   const [pdfError, setPdfError] = useState('');
@@ -697,10 +705,7 @@ export function MonthlyBreakEvenPanel({ workspace }: { workspace: RecipeWorkspac
               accessibilityLabel={t('breakeven.deleteExpense', { name: expense.name })}
               hitSlop={8}
               className="h-11 w-9 items-center justify-center"
-              onPress={() => void deleteExpense(database, expense.id).then(loadData).catch((deleteError: unknown) => {
-                console.error('Unable to delete monthly expense.', deleteError);
-                setError(t('breakeven.saveError'));
-              })}>
+              onPress={() => setExpenseToDelete(expense)}>
               <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} tintColor={Colors.light.bad} size={17} />
             </Pressable>
           </View>
@@ -976,6 +981,28 @@ export function MonthlyBreakEvenPanel({ workspace }: { workspace: RecipeWorkspac
           </ScrollView>
         ) : null}
       </BottomSheet>
+        <ConfirmationDialog
+          visible={expenseToDelete !== null}
+          title={t('breakeven.deleteExpenseConfirmTitle')}
+          message={t('breakeven.deleteExpenseConfirmMessage', {
+            name: expenseToDelete?.name ?? '',
+          })}
+          cancelLabel={t('breakeven.cancel')}
+          confirmLabel={t('breakeven.confirmDelete')}
+          confirmVariant="destructive"
+          onCancel={() => setExpenseToDelete(null)}
+          onConfirm={() => {
+            if (!expenseToDelete) {
+              return;
+            }
+            const expenseId = expenseToDelete.id;
+            setExpenseToDelete(null);
+            void deleteExpense(database, expenseId).then(loadData).catch((deleteError: unknown) => {
+              console.error('Unable to delete monthly expense.', deleteError);
+              setError(t('breakeven.saveError'));
+            });
+          }}
+        />
     </ScrollView>
   );
 }

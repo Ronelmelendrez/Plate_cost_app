@@ -146,6 +146,10 @@ export const en = {
     saving: 'Saving…',
     close: 'Close',
     deleteExpense: 'Delete {{name}}',
+    deleteExpenseConfirmTitle: 'Delete expense?',
+    deleteExpenseConfirmMessage: 'Delete "{{name}}"? This cannot be undone.',
+    cancel: 'Cancel',
+    confirmDelete: 'Delete',
     frequency: {
       daily: 'Daily',
       weekly: 'Weekly',

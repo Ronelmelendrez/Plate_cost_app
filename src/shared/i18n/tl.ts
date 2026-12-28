@@ -148,6 +148,10 @@ export const tl = {
     saving: 'Sine-save…',
     close: 'Isara',
     deleteExpense: 'Tanggalin ang {{name}}',
+    deleteExpenseConfirmTitle: 'Tanggalin ang gastusin?',
+    deleteExpenseConfirmMessage: 'Tanggalin ang "{{name}}"? Hindi na ito maibabalik.',
+    cancel: 'Kanselahin',
+    confirmDelete: 'Tanggalin',
     frequency: {
       daily: 'Araw-araw',
       weekly: 'Lingguhan',
