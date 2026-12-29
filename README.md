@@ -1,62 +1,78 @@
 # PlateCost
 
-PlateCost is an offline-first Expo/React Native app for food businesses. It helps owners calculate true dish costs, compare margins across sales channels, and evaluate selling prices using ingredients, yield, waste, labor, overhead, packaging, taxes, and platform fees.
+PlateCost is an offline-first Expo and React Native app for food businesses. It helps owners calculate dish costs, compare margins across sales channels, and evaluate selling prices.
 
-The app stores all business data locally in SQLite and has no account or backend in the current implementation.
+Business data is stored locally in SQLite. The current app requires no account or backend.
 
-## Key Features
+## Contents
 
-- **Margin dashboard:** View dish price, food cost, packaging cost, profit, margin, and Low/Close/Good status for a selected sales channel.
-- **Analytics:** Review average, lowest, and highest margins plus the number of dishes below the target margin.
-- **Monthly snapshot:** Add expenses and dish sales plans to estimate monthly break-even sales.
-- **Ingredient library:** Track purchase quantities and prices, usable yield, favourites, unit conversions, and price history.
-- **Packaging library:** Configure pack prices and pieces per pack, then assign packaging to dishes for all channels or selected channels.
-- **Recipe builder:** Add ingredients or sub-recipes, prevent circular recipe links, and calculate food cost and packaging cost separately.
-- **What-if pricing:** Adjust a channel price live and calculate a target margin-based suggested price.
-- **Price-change impact:** Review dishes affected by ingredient or packaging price changes.
-- **Sales channels:** Configure Dine-in, Takeaway, Delivery app, Online order, or custom channels with commission and payment fees.
-- **Onboarding:** Set up starter ingredients and build a first dish.
-- **Global settings:** Change locale, app language, currency, unit system, cup size, tablespoon size, waste, target margin, tax, and rounding behavior.
-- **Backup and restore:** Export and merge validated JSON backups, and export recipe cost sheets as PDF.
-- **Offline by design:** No network service or account is required for core use.
+- [Features](#features)
+- [Technology](#technology)
+- [Getting started](#getting-started)
+- [Project structure](#project-structure)
+- [Data and costing](#data-and-costing)
+- [Backup and restore](#backup-and-restore)
+- [Localization](#localization)
+- [Testing](#testing)
+- [Development notes](#development-notes)
+- [License](#license)
+
+## Features
+
+### Costing and pricing
+
+- Calculate food, labor, overhead, and packaging costs per dish.
+- View dish price, profit, margin, and status by sales channel.
+- Explore target-margin prices and live what-if price changes.
+- Review the effect of ingredient and packaging price changes.
+- Estimate monthly break-even sales using expenses and planned dish sales.
+
+### Business setup
+
+- Track ingredient prices, usable yield, unit conversions, favourites, and price history.
+- Configure packaging and assign it to dishes across selected sales channels.
+- Create recipes and sub-recipes while preventing circular recipe links.
+- Set up dine-in, takeaway, delivery, online, and custom sales channels with their fees.
+- Configure currency, language, units, waste, tax, target margin, and rounding.
+- Get started with onboarding, starter ingredients, and a first dish.
+
+### Data and exports
+
+- Back up and restore validated JSON data.
+- Export recipe cost sheets as PDF.
+- Use core features offline without an account or network service.
 
 ## Technology
 
-- Expo SDK 58
-- React Native 0.88
-- React 19
-- Expo Router with file-based routes
-- TypeScript with strict mode
-- NativeWind and Tailwind CSS
-- Expo SQLite with Drizzle ORM
-- Decimal.js for exact decimal costing
-- i18next and Expo Localization
-- FlashList for large lists
-- Vitest for domain and repository tests
+| Area | Technology |
+| --- | --- |
+| App platform | Expo SDK 58, React Native 0.88, React 19 |
+| Navigation | Expo Router |
+| Language | TypeScript with strict mode |
+| Styling | NativeWind and Tailwind CSS |
+| Local database | Expo SQLite and Drizzle ORM |
+| Cost calculations | Decimal.js |
+| Localization | i18next and Expo Localization |
+| Lists | FlashList |
+| Tests | Vitest |
 
-## Requirements
+## Getting started
 
-- Node.js
-- npm
-- An Android/iOS simulator or Expo-compatible device
+### Requirements
+
+- Node.js and npm
+- An Android or iOS simulator, or an Expo-compatible device
 
 No backend database or external API configuration is required.
 
-## Getting Started
-
-Install dependencies:
+### Install and run
 
 ```bash
 npm install
-```
-
-Start the Expo development server:
-
-```bash
 npm start
 ```
 
-Platform-specific launch commands:
+To start a specific target:
 
 ```bash
 npm run android
@@ -64,18 +80,13 @@ npm run ios
 npm run web
 ```
 
-The project also supports the standard Expo commands:
+Install Expo native modules with Expo's version-aware installer:
 
 ```bash
-npx expo start
 npx expo install <package>
-npx expo lint
-npx tsc --noEmit
 ```
 
-Use `npx expo install <package>` rather than plain package installation for Expo native modules so Expo can resolve SDK-compatible versions.
-
-## Available Scripts
+### Available scripts
 
 | Command | Description |
 | --- | --- |
@@ -86,21 +97,19 @@ Use `npx expo install <package>` rather than plain package installation for Expo
 | `npm run lint` | Run Expo ESLint |
 | `npm test` | Run the Vitest suite once |
 
-## Architecture
-
-The codebase follows feature-based organization:
+## Project structure
 
 ```text
-app/                         Thin Expo Router route files
+app/                         Expo Router route files
 src/
   core/
     cache/                   Database revision and cache invalidation
-    costing/                 Pure costing, currency, unit, cycle, and break-even logic
+    costing/                 Costing, currency, unit, cycle, and break-even logic
     db/                      SQLite client, schema, and migrations
   features/
-    backup/                  JSON backup, restore, reminders, and PDF sheets
-    breakeven/               Monthly expense and break-even calculations
-    channels/                Channel-related exports
+    backup/                  JSON backup, restore, and PDF exports
+    breakeven/               Monthly expense and break-even features
+    channels/                Sales channel functionality
     dashboard/               Margin dashboard and analytics
     expenses/                Monthly expense repository
     impact/                  Price-change impact calculations and screen
@@ -112,27 +121,24 @@ src/
     settings/                Application settings and sales channels
   shared/
     i18n/                    English and Filipino translations
-    lib/                     Shared React hooks and utilities
+    lib/                     Shared hooks and utilities
     theme/                   Theme colors and gradients
-    ui/                      Reusable UI primitives
+    ui/                      Reusable UI components
 ```
 
-### Architectural Rules
+### Architecture guidelines
 
-- Route files under `app/` should re-export screens and avoid business logic.
-- Feature screens and repositories live under `src/features/<feature>/`.
-- Features expose shared behavior through their `index.ts` public API.
-- Pure financial formulas live under `src/core/costing/` or feature `domain/` folders.
-- Screens and hooks do not execute raw SQL or Drizzle queries directly.
-- Repositories perform database reads and writes.
-- Money is stored in integer minor units and derived calculations use `decimal.js`.
-- Quantities are converted to base units such as grams, milliliters, or pieces.
+- Keep route files under `app/` thin; screens and business logic belong in `src/`.
+- Organize feature screens and repositories under `src/features/<feature>/`.
+- Expose shared feature behavior through its `index.ts` public API.
+- Keep pure financial formulas in `src/core/costing/` or feature `domain/` folders.
+- Use repositories for database reads and writes; screens and hooks should not query Drizzle directly.
+- Store money in integer minor units and use `decimal.js` for derived calculations.
+- Convert quantities to base units such as grams, milliliters, or pieces.
 
-## Local Data
+## Data and costing
 
-The app creates a local SQLite database named `platecost.db`.
-
-The schema includes:
+The app creates a local SQLite database named `platecost.db`. Its schema includes:
 
 - Ingredients and unit conversions
 - Ingredient purchase-price history
@@ -143,57 +149,38 @@ The schema includes:
 - Expenses and monthly sales plans
 - Onboarding and backup metadata
 
-Database migrations are forward-only and run before the app becomes interactive. The migration system is implemented in `src/core/db/migrations/`.
+Forward-only database migrations run before the app becomes interactive. They are located in `src/core/db/migrations/`.
 
-## Costing Model
+Costing covers ingredient cost per usable base unit, waste-adjusted ingredient and sub-recipe costs, labor and overhead per portion, channel-specific packaging, optional tax, channel fees, profit and margin, suggested prices, and monthly break-even plate counts. These calculations live in core costing modules rather than UI components.
 
-Key calculations include:
+## Backup and restore
 
-- Ingredient cost per usable base unit
-- Waste-adjusted ingredient and sub-recipe costs
-- Labor and overhead cost per portion
-- Channel-specific packaging cost
-- Net price after optional tax
-- Channel commission and payment fees
-- Profit and margin per dish
-- Target-margin suggested prices
-- Monthly break-even plate count
+JSON backups contain database records and application settings, including currency, unit system, tax settings, channels, packaging, recipes, expenses, and sales plans.
 
-Money, unit, waste, tax, and rounding behavior are handled through the core costing modules rather than inside UI components.
+- Export uses the device share sheet.
+- Restore can merge compatible records.
+- Existing records and current settings take precedence in conflicts.
+- Validation rejects malformed or unsupported files.
+- Backup files contain business data and remain under the user's control.
+- Recipe images are not included in JSON backups.
 
-## Backup and Restore
-
-JSON backups contain database records and application settings such as currency, unit system, tax settings, channels, packaging, recipes, expenses, and sales plans.
-
-Backup behavior:
-
-- Export uses the share sheet.
-- Restore can merge compatible backup records.
-- Existing records and current settings win conflicts.
-- Backup validation rejects malformed or unsupported files.
-- Backup files contain business data and are controlled entirely by the user.
-- Recipe images are omitted from JSON backups.
-
-PDF cost sheets are generated for individual recipes and include food and packaging cost information.
+PDF cost sheets can be generated for individual recipes and include food and packaging cost information.
 
 ## Localization
 
-The current bundled app languages are:
+The bundled app languages are English and Filipino/Tagalog. Locale-specific currency and number formatting, unit settings, and RTL-ready layout conventions are also supported.
 
-- English
-- Filipino/Tagalog
-
-The app also stores locale-specific currency, number formatting, unit settings, and RTL-ready layout conventions. Text should be added to the i18n files rather than hard-coded in screens.
+Add user-facing text to the i18n files rather than hard-coding it in screens.
 
 ## Testing
 
-Run all tests:
+Run the test suite:
 
 ```bash
 npm test
 ```
 
-The suite covers costing, units, money, packaging, channels, suggested prices, cycles, migrations, margin analytics, monthly break-even calculations, backup formats, and localization.
+Tests cover costing, units, money, packaging, channels, suggested prices, cycles, migrations, margin analytics, monthly break-even calculations, backup formats, and localization.
 
 Recommended checks before submitting changes:
 
@@ -203,14 +190,14 @@ npx tsc --noEmit
 npm test
 ```
 
-## Development Notes
+## Development notes
 
 - Expo Router is configured in `app.json`; native `ios/` and `android/` directories are not needed for normal managed-workflow development.
 - NativeWind styles are compiled from `src/` and `app/`.
-- Expo modules should be installed with `npx expo install`.
-- The app targets Android and also includes web support.
-- Current package patches are applied through `patch-package` during `postinstall`.
+- Install Expo modules with `npx expo install`.
+- The app targets Android and also supports web.
+- `patch-package` applies package patches during `postinstall`.
 
 ## License
 
-The repository includes the license text in [LICENSE](LICENSE).
+See [LICENSE](LICENSE).
