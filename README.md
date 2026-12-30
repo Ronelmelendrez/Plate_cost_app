@@ -1,5 +1,9 @@
 # PlateCost
 
+<p align="center">
+  <img src="assets/images/icon.png" alt="PlateCost app icon" width="120" />
+</p>
+
 PlateCost is an offline-first Expo and React Native app for food businesses. It helps owners calculate dish costs, compare margins across sales channels, and evaluate selling prices.
 
 Business data is stored locally in SQLite. The current app requires no account or backend.
