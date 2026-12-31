@@ -987,21 +987,30 @@ export function MonthlyBreakEvenPanel({ workspace }: { workspace: RecipeWorkspac
           message={t('breakeven.deleteExpenseConfirmMessage', {
             name: expenseToDelete?.name ?? '',
           })}
-          cancelLabel={t('breakeven.cancel')}
-          confirmLabel={t('breakeven.confirmDelete')}
-          confirmVariant="destructive"
-          onCancel={() => setExpenseToDelete(null)}
-          onConfirm={() => {
-            if (!expenseToDelete) {
-              return;
-            }
-            const expenseId = expenseToDelete.id;
-            setExpenseToDelete(null);
-            void deleteExpense(database, expenseId).then(loadData).catch((deleteError: unknown) => {
-              console.error('Unable to delete monthly expense.', deleteError);
-              setError(t('breakeven.saveError'));
-            });
-          }}
+          dismissLabel={t('breakeven.cancel')}
+          onDismiss={() => setExpenseToDelete(null)}
+          actions={[
+            {
+              label: t('breakeven.cancel'),
+              variant: 'secondary',
+              onPress: () => setExpenseToDelete(null),
+            },
+            {
+              label: t('breakeven.confirmDelete'),
+              variant: 'destructive',
+              onPress: () => {
+                if (!expenseToDelete) {
+                  return;
+                }
+                const expenseId = expenseToDelete.id;
+                setExpenseToDelete(null);
+                void deleteExpense(database, expenseId).then(loadData).catch((deleteError: unknown) => {
+                  console.error('Unable to delete monthly expense.', deleteError);
+                  setError(t('breakeven.saveError'));
+                });
+              },
+            },
+          ]}
         />
     </ScrollView>
   );

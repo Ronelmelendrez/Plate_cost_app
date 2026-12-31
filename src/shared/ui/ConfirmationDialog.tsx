@@ -2,41 +2,41 @@ import { Modal, Pressable, Text, View } from 'react-native';
 
 import { Colors } from '@shared/theme';
 
+export interface ConfirmationDialogAction {
+  label: string;
+  onPress: () => void;
+  variant: 'primary' | 'secondary' | 'destructive';
+}
+
 interface ConfirmationDialogProps {
   visible: boolean;
   title: string;
   message: string;
-  cancelLabel: string;
-  confirmLabel: string;
-  onCancel: () => void;
-  onConfirm: () => void;
-  confirmVariant?: 'primary' | 'destructive';
+  actions: ConfirmationDialogAction[];
+  dismissLabel: string;
+  onDismiss: () => void;
 }
 
 export function ConfirmationDialog({
   visible,
   title,
   message,
-  cancelLabel,
-  confirmLabel,
-  onCancel,
-  onConfirm,
-  confirmVariant = 'primary',
+  actions,
+  dismissLabel,
+  onDismiss,
 }: ConfirmationDialogProps) {
-  const isDestructive = confirmVariant === 'destructive';
-
   return (
     <Modal
       visible={visible}
       transparent
       animationType="fade"
-      onRequestClose={onCancel}
+      onRequestClose={onDismiss}
       statusBarTranslucent>
       <View className="flex-1 items-center justify-center p-5">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={cancelLabel}
-          onPress={onCancel}
+          accessibilityLabel={dismissLabel}
+          onPress={onDismiss}
           className="absolute inset-0 bg-black/40"
         />
         <View
@@ -48,22 +48,29 @@ export function ConfirmationDialog({
             </Text>
             <Text className="font-inter text-sm leading-5 text-muted">{message}</Text>
           </View>
-          <View className="flex-row gap-3">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={cancelLabel}
-              onPress={onCancel}
-              className="min-h-12 flex-1 items-center justify-center rounded-2xl border border-line bg-surface px-3">
-              <Text className="font-inter-semibold text-sm text-ink">{cancelLabel}</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={confirmLabel}
-              onPress={onConfirm}
-              className="min-h-12 flex-1 items-center justify-center rounded-2xl px-3"
-              style={{ backgroundColor: isDestructive ? Colors.light.bad : Colors.light.tint }}>
-              <Text className="font-inter-semibold text-sm text-white">{confirmLabel}</Text>
-            </Pressable>
+          <View className={actions.length > 2 ? 'gap-2' : 'flex-row gap-3'}>
+            {actions.map((action) => {
+              const isSecondary = action.variant === 'secondary';
+              const backgroundColor = action.variant === 'destructive'
+                ? Colors.light.bad
+                : Colors.light.tint;
+
+              return (
+                <Pressable
+                  key={action.label}
+                  accessibilityRole="button"
+                  accessibilityLabel={action.label}
+                  onPress={action.onPress}
+                  className={`min-h-12 items-center justify-center rounded-2xl px-3 ${
+                    actions.length > 2 ? '' : 'flex-1'
+                  } ${isSecondary ? 'border border-line bg-surface' : ''}`}
+                  style={isSecondary ? undefined : { backgroundColor }}>
+                  <Text className={`font-inter-semibold text-sm ${
+                    isSecondary ? 'text-ink' : 'text-white'
+                  }`}>{action.label}</Text>
+                </Pressable>
+              );
+            })}
           </View>
         </View>
       </View>
