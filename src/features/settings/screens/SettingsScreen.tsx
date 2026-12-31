@@ -1,8 +1,8 @@
-import { useFocusEffect } from 'expo-router';
+import { useCanGoBack, useFocusEffect, usePreventRemove } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { BackHandler, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -31,8 +31,24 @@ import {
   type SalesChannelDraft,
 } from '../data/settingsRepository';
 import { ChannelSettingsRow } from '../components/ChannelSettingsRow';
-import { Button, CurrencySelect, SkeletonBlock, TextField, useToast } from '@shared/ui';
+import {
+  Button,
+  ConfirmationDialog,
+  CurrencySelect,
+  SkeletonBlock,
+  TextField,
+  useToast,
+} from '@shared/ui';
 import { HERO_GRADIENT, HERO_TOP } from '@shared/theme';
+
+type SettingsDraftSnapshot = {
+  settings: AppSettingsDraft;
+  channels: SalesChannelDraft[];
+};
+
+type PendingLeave =
+  | { kind: 'navigation'; repeat: () => void }
+  | { kind: 'exit' };
 
 function SectionCard({
   title,
@@ -167,7 +183,9 @@ export default function SettingsScreen() {
   const { t } = useTranslation();
   const { showSuccess } = useToast();
   const insets = useSafeAreaInsets();
+  const canGoBack = useCanGoBack();
   const [settings, setSettings] = useState<AppSettingsDraft | null>(null);
+  const [savedDraft, setSavedDraft] = useState<SettingsDraftSnapshot | null>(null);
   const [savedCurrencyCode, setSavedCurrencyCode] = useState('');
   const [channels, setChannels] = useState<SalesChannelDraft[]>([]);
   const [expandedChannelId, setExpandedChannelId] = useState<string>();
@@ -180,6 +198,14 @@ export default function SettingsScreen() {
   const [formError, setFormError] = useState('');
   const [backupError, setBackupError] = useState('');
   const [isBackupBusy, setIsBackupBusy] = useState(false);
+  const [pendingLeave, setPendingLeave] = useState<PendingLeave | null>(null);
+
+  const hasUnsavedChanges = Boolean(
+    isReady &&
+      settings &&
+      savedDraft &&
+      JSON.stringify({ settings, channels }) !== JSON.stringify(savedDraft),
+  );
 
   const loadSettings = useCallback(async () => {
     setLoadError('');
@@ -206,7 +232,15 @@ export default function SettingsScreen() {
             ? getDefaultRoundingRule(storedSettings.currencyCode, storedSettings.locale)
             : storedSettings.roundingRule,
       };
+      const channelDrafts = storedChannels.map((channel) => ({
+        id: channel.id,
+        name: channel.name,
+        commissionPct: channel.commissionPct,
+        paymentFeePct: channel.paymentFeePct,
+        isDefault: channel.isDefault,
+      }));
       setSettings(draft);
+      setSavedDraft({ settings: draft, channels: channelDrafts });
       // Only switch when the stored language actually differs. Calling
       // changeLanguage() unconditionally emits `languageChanged` every time,
       // which gives every useTranslation() hook a new `t`, recreating this
@@ -215,15 +249,7 @@ export default function SettingsScreen() {
         await i18n.changeLanguage(storedSettings.appLanguage);
       }
       setSavedCurrencyCode(storedSettings.currencyCode);
-      setChannels(
-        storedChannels.map((channel) => ({
-          id: channel.id,
-          name: channel.name,
-          commissionPct: channel.commissionPct,
-          paymentFeePct: channel.paymentFeePct,
-          isDefault: channel.isDefault,
-        })),
-      );
+      setChannels(channelDrafts);
       setIsReady(true);
     } catch (error) {
       console.error('Unable to load settings.', error);
@@ -235,8 +261,36 @@ export default function SettingsScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      void loadSettings();
-    }, [loadSettings]),
+      if (!hasUnsavedChanges) {
+        void loadSettings();
+      }
+    }, [hasUnsavedChanges, loadSettings]),
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (!hasUnsavedChanges) {
+          return false;
+        }
+        if (isSaving) {
+          return true;
+        }
+        if (canGoBack) {
+          return false;
+        }
+        setPendingLeave({ kind: 'exit' });
+        return true;
+      });
+      return () => subscription.remove();
+    }, [canGoBack, hasUnsavedChanges, isSaving]),
+  );
+
+  usePreventRemove(
+    hasUnsavedChanges,
+    useCallback(({ repeat }) => {
+      setPendingLeave({ kind: 'navigation', repeat });
+    }, []),
   );
 
   const updateSettings = (patch: Partial<AppSettingsDraft>) => {
@@ -272,7 +326,7 @@ export default function SettingsScreen() {
 
   const handleSave = async () => {
     if (!settings) {
-      return;
+      return false;
     }
     const drafts = channels.map((channel) =>
       channel.id?.startsWith('draft-') ? { ...channel, id: undefined } : channel,
@@ -280,21 +334,49 @@ export default function SettingsScreen() {
     const validation = validateSettingsDraft(settings, drafts);
     if (validation) {
       setFormError(t(`settings.${validation}Error`));
-      return;
+      return false;
     }
 
     setIsSaving(true);
     setFormError('');
     try {
       await saveSettings(database, settings, drafts);
+      setSavedDraft({ settings, channels });
       await i18n.changeLanguage(settings.appLanguage);
       await loadSettings();
       showSuccess(t('settings.saved'));
+      return true;
     } catch (error) {
       console.error('Unable to save settings.', error);
       setFormError(t('settings.saveError'));
+      return false;
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const resolvePendingLeave = async (choice: 'save' | 'discard') => {
+    const leave = pendingLeave;
+    if (!leave) {
+      return;
+    }
+
+    if (choice === 'save') {
+      const didSave = await handleSave();
+      if (!didSave) {
+        return;
+      }
+    } else if (savedDraft) {
+      setSettings(savedDraft.settings);
+      setChannels(savedDraft.channels);
+      setFormError('');
+    }
+
+    setPendingLeave(null);
+    if (leave.kind === 'navigation') {
+      leave.repeat();
+    } else {
+      BackHandler.exitApp();
     }
   };
 
@@ -707,6 +789,30 @@ export default function SettingsScreen() {
           </View>
         </>
       ) : null}
+      <ConfirmationDialog
+        visible={pendingLeave !== null}
+        title={t('settings.unsavedChangesTitle')}
+        message={t('settings.unsavedChangesMessage')}
+        dismissLabel={t('settings.keepEditing')}
+        onDismiss={() => setPendingLeave(null)}
+        actions={[
+          {
+            label: t('settings.save'),
+            variant: 'primary',
+            onPress: () => void resolvePendingLeave('save'),
+          },
+          {
+            label: t('settings.discardChanges'),
+            variant: 'destructive',
+            onPress: () => void resolvePendingLeave('discard'),
+          },
+          {
+            label: t('settings.keepEditing'),
+            variant: 'secondary',
+            onPress: () => setPendingLeave(null),
+          },
+        ]}
+      />
     </SafeAreaView>
   );
 }
